@@ -1,0 +1,50 @@
+{
+  "name": "tien-van",
+  "version": "0.1.0",
+  "description": "Tiên Văn: đọc truyện tiên hiệp tiếng Trung với pinyin và giải thích tiếng Việt",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch server/index.ts",
+    "dev:web": "vite",
+    "build": "vite build",
+    "start": "tsx server/index.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "node e2e/run.mjs",
+    "fixtures": "tsx scripts/make-fixtures.ts"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "express": "^5.3.0",
+    "hanviet-pinyin-words": "^2.1.7",
+    "idb": "^8.0.4",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1",
+    "opencc-js": "^1.4.2",
+    "pinyin-pro": "^3.29.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.3.0",
+    "playwright-core": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.12"
+  }
+}

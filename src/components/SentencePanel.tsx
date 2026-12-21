@@ -1,0 +1,273 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { AnalysisPhrase, AnalysisResult, AnalyzeRequest, Range } from '../../shared/api';
+import { analyze, ApiFailure } from '../lib/api';
+import { SOURCE_LABEL, type OfflineGloss } from '../lib/gloss';
+import { segmentParagraph, type ForcedSpan, type Token } from '../lib/segment';
+import { speakMandarin } from '../lib/speech';
+
+interface Props {
+  request: AnalyzeRequest;
+  sampleAnalysis: AnalysisResult | null;
+  claudeConfigured: boolean;
+  /** Local spans for the sentence (glossary terms, earlier refinements), sentence-relative. */
+  localForced: ForcedSpan[];
+  terms: string[];
+  offlineGlossFor: (term: string) => OfflineGloss | null;
+  onPhraseHover: (ranges: Range[] | null) => void;
+  onSegments: (segments: NonNullable<AnalysisResult['segments']>) => void;
+  onSavePhrase: (p: { term: string; pinyin: string; meaning: string; source: 'claude' | 'sample' | 'offline' }) => void;
+  onClose: () => void;
+}
+
+type State =
+  | { kind: 'loading' }
+  | { kind: 'done'; analysis: AnalysisResult; source: 'sample' | 'claude' }
+  | { kind: 'offline' }
+  | { kind: 'error'; message: string };
+
+export function SentencePanel(props: Props) {
+  const { request, sampleAnalysis, claudeConfigured } = props;
+  const sentence = request.sentence;
+  const [state, setState] = useState<State>(() =>
+    sampleAnalysis ? { kind: 'done', analysis: sampleAnalysis, source: 'sample' } : claudeConfigured ? { kind: 'loading' } : { kind: 'offline' },
+  );
+  const [active, setActive] = useState<number | null>(null);
+  const [speech, setSpeech] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const panelRef = useRef<HTMLElement>(null);
+  const onSegments = useRef(props.onSegments);
+  onSegments.current = props.onSegments;
+
+  useEffect(() => {
+    let alive = true;
+    setActive(null);
+    if (sampleAnalysis) {
+      setState({ kind: 'done', analysis: sampleAnalysis, source: 'sample' });
+      return;
+    }
+    if (!claudeConfigured) {
+      setState({ kind: 'offline' });
+      return;
+    }
+    setState({ kind: 'loading' });
+    analyze(request)
+      .then((analysis) => {
+        if (!alive) return;
+        setState({ kind: 'done', analysis, source: 'claude' });
+        if (analysis.segments) onSegments.current(analysis.segments);
+      })
+      .catch((e: unknown) => {
+        if (!alive) return;
+        setState({ kind: 'error', message: e instanceof ApiFailure ? e.messageVi : 'Không phân tích được câu này. Hãy thử lại.' });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [JSON.stringify(request), sampleAnalysis, claudeConfigured, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    panelRef.current?.focus();
+  }, [sentence]);
+
+  const analysis = state.kind === 'done' ? state.analysis : null;
+  const tokens: Token[] = useMemo(() => {
+    const forced = analysis?.segments
+      ? analysis.segments.filter((s) => /\p{Script=Han}/u.test(s.text)).map((s) => ({ start: s.start, end: s.end, pinyin: s.pinyin || undefined }))
+      : props.localForced;
+    return segmentParagraph(sentence, { forced, terms: props.terms });
+  }, [sentence, analysis, props.localForced, props.terms]);
+
+  const activeRanges = active !== null && analysis ? analysis.phrases[active]?.ranges ?? null : null;
+  const setPhrase = (i: number | null) => {
+    setActive(i);
+    props.onPhraseHover(i !== null && analysis ? analysis.phrases[i].ranges : null);
+  };
+
+  async function speak(slow: boolean) {
+    setSpeech(null);
+    const r = await speakMandarin(sentence, slow);
+    if (!r.ok) setSpeech(r.messageVi);
+  }
+
+  return (
+    <aside
+      className="panel"
+      ref={panelRef}
+      tabIndex={-1}
+      aria-label="Phân tích câu"
+      data-testid="sentence-panel"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          e.stopPropagation();
+          props.onClose();
+        }
+      }}
+    >
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <strong>Phân tích câu</strong>
+        <button className="btn small ghost" onClick={props.onClose} aria-label="Đóng bảng phân tích">
+          Đóng ✕
+        </button>
+      </div>
+
+      <h2>Câu gốc</h2>
+      <p className="para source" lang="zh-CN" data-testid="panel-source">
+        {tokens.map((t) => {
+          const hl = activeRanges?.some(([s, e]) => t.start < e && s < t.end);
+          return (
+            <span key={t.start} className={`tok${t.word ? '' : ' punct'}${hl ? ' phr' : ''}`}>
+              <span className="hz">{t.text}</span>
+              <span className="py">{t.word ? t.pinyin : '\u00a0'}</span>
+            </span>
+          );
+        })}
+      </p>
+      <div className="row">
+        <button className="btn small" onClick={() => speak(false)}>
+          Nghe
+        </button>
+        <button className="btn small" onClick={() => speak(true)}>
+          Nghe chậm
+        </button>
+        {speech && (
+          <span className="faint" role="status">
+            {speech}
+          </span>
+        )}
+      </div>
+
+      {state.kind === 'loading' && <p className="loading">Claude đang phân tích câu…</p>}
+      {state.kind === 'error' && (
+        <div className="notice error" role="alert" style={{ marginTop: 12 }}>
+          {state.message}
+          <div style={{ marginTop: 6 }}>
+            <button className="btn small" onClick={() => setAttempt((a) => a + 1)}>
+              Thử lại
+            </button>
+          </div>
+        </div>
+      )}
+      {state.kind === 'offline' && <OfflineView tokens={tokens} glossFor={props.offlineGlossFor} onSave={props.onSavePhrase} />}
+
+      {analysis && (
+        <>
+          <h2>
+            Bản dịch <span className={`src${state.kind === 'done' && state.source === 'claude' ? ' claude' : ''}`}>{state.kind === 'done' ? SOURCE_LABEL[state.source] : ''}</span>
+          </h2>
+          <p className="translation" data-testid="translation">
+            {analysis.translationVi}
+          </p>
+
+          <h2>Thành phần câu</h2>
+          <ol className="phrases">
+            {analysis.phrases.map((p, i) => (
+              <PhraseRow
+                key={i}
+                phrase={p}
+                active={active === i}
+                onEnter={() => setPhrase(i)}
+                onLeave={() => setPhrase(null)}
+                onSave={() =>
+                  props.onSavePhrase({
+                    term: p.text,
+                    pinyin: p.pinyin,
+                    meaning: p.glossVi,
+                    source: state.kind === 'done' ? state.source : 'claude',
+                  })
+                }
+              />
+            ))}
+          </ol>
+
+          {analysis.notes.length > 0 && (
+            <>
+              <h2>Ghi chú ngữ pháp</h2>
+              {analysis.notes.map((n, i) => (
+                <div className="note" key={i}>
+                  <b>{n.titleVi}</b>
+                  {n.bodyVi}
+                </div>
+              ))}
+            </>
+          )}
+        </>
+      )}
+    </aside>
+  );
+}
+
+function PhraseRow({ phrase, active, onEnter, onLeave, onSave }: { phrase: AnalysisPhrase; active: boolean; onEnter: () => void; onLeave: () => void; onSave: () => void }) {
+  return (
+    <li
+      className={`phrase${active ? ' active' : ''}`}
+      tabIndex={0}
+      onPointerEnter={onEnter}
+      onPointerLeave={onLeave}
+      onFocus={onEnter}
+      onBlur={onLeave}
+      data-testid="phrase"
+    >
+      <span className="zh" lang="zh-CN">
+        {phrase.text}
+      </span>
+      <span className="label">{phrase.labelVi}</span>
+      <button
+        className="btn small"
+        onClick={(e) => {
+          e.stopPropagation();
+          onSave();
+        }}
+        aria-label={`Lưu ${phrase.text} vào sổ từ`}
+      >
+        Lưu
+      </button>
+      <span className="meta">
+        <span className="p">{phrase.pinyin}</span> · {phrase.glossVi}
+      </span>
+    </li>
+  );
+}
+
+function OfflineView({
+  tokens,
+  glossFor,
+  onSave,
+}: {
+  tokens: Token[];
+  glossFor: (t: string) => OfflineGloss | null;
+  onSave: Props['onSavePhrase'];
+}) {
+  const words = tokens.filter((t) => t.word);
+  return (
+    <>
+      <div className="notice" style={{ marginTop: 12 }}>
+        Bản dịch tự nhiên và phân tích ngữ pháp theo ngữ cảnh cần khóa API Claude (xem README). Dưới đây là nghĩa từng từ từ dữ liệu offline.
+      </div>
+      <h2>Từng từ (offline)</h2>
+      <ol className="phrases">
+        {words.map((t) => {
+          const g = glossFor(t.text);
+          return (
+            <li className="phrase" key={t.start}>
+              <span className="zh" lang="zh-CN">
+                {t.text}
+              </span>
+              <span className="label">{g ? SOURCE_LABEL[g.source] : 'chưa có nghĩa'}</span>
+              {g ? (
+                <button className="btn small" onClick={() => onSave({ term: t.text, pinyin: t.pinyin, meaning: g.vi, source: 'offline' })}>
+                  Lưu
+                </button>
+              ) : (
+                <span />
+              )}
+              <span className="meta">
+                <span className="p">{t.pinyin}</span>
+                {g ? ` · ${g.vi}` : ''}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </>
+  );
+}
