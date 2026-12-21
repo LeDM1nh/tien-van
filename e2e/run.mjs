@@ -400,20 +400,20 @@ await check('Classic library: open 西游记 on demand, dictionary phrases, mean
   await page.waitForSelector('[data-testid=reader] .tok.w');
 });
 
-await check('Library grouped by HSK level: a beginner story opens and shows its level', async () => {
+await check('Library grouped by HSK level: real works only, easiest shelf first, level shown after opening', async () => {
   await page.getByRole('button', { name: 'Giá sách', exact: true }).click();
-  await page.getByTestId('band-beginner').waitFor();
+  await page.getByTestId('band-intermediate').waitFor();
   const bands = await page.locator('[data-testid=library] .level-band h3').allInnerTexts();
-  assert(bands[0].startsWith('Mới bắt đầu') && bands[bands.length - 1].startsWith('Văn cổ'), `bands: ${bands.join(' | ')}`);
-  const beginner = page.getByTestId('band-beginner').locator('[data-testid=classic]').first();
-  assert((await beginner.innerText()).includes('HSK 2'), 'beginner story without HSK 2 badge');
+  assert(bands[0].startsWith('Trung cấp') && bands[bands.length - 1].startsWith('Văn cổ'), `bands: ${bands.join(' | ')}`);
+  const first = page.getByTestId('band-intermediate').locator('[data-testid=classic]').first();
+  assert((await first.innerText()).includes('Úc Đạt Phu') && (await first.innerText()).includes('HSK 6'), 'Yu Dafu not on the HSK 5–6 shelf');
   assert((await page.getByTestId('band-advanced').innerText()).includes('Lỗ Tấn'), 'Lu Xun not in the advanced band');
-  await beginner.getByRole('button', { name: 'Mở truyện' }).click();
+  await first.getByRole('button', { name: 'Mở truyện' }).click();
   await page.waitForSelector('[data-testid=reader] .tok.w');
-  assert((await page.locator('.chapter-title').innerText()).includes('山上的老人'), 'graded story did not open');
+  assert((await page.locator('[data-testid=reader] .para').first().locator('.hz').allInnerTexts()).join('').includes('孤冷'), '沉沦 did not open');
   await page.getByRole('button', { name: '← Giá sách' }).click();
-  const card = page.locator('[data-testid=book]').filter({ hasText: '小明上山' });
-  assert((await card.locator('.hsk-badge').innerText()) === 'HSK 2', 'installed book without level');
+  const card = page.locator('[data-testid=book]').filter({ hasText: '沉沦' });
+  assert((await card.locator('.hsk-badge').innerText()) === 'HSK 6', 'installed book without level');
   await card.getByRole('button', { name: /Đọc tiếp|Bắt đầu đọc/ }).click();
   await page.waitForSelector('[data-testid=reader] .tok.w');
 });

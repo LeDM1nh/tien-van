@@ -174,11 +174,11 @@ describe('library by HSK level', () => {
       expect(book.chapters, w.id).toHaveLength(w.chapterCount);
       expect(textDifficulty(book.chapters.flatMap((c: { paragraphs: string[] }) => c.paragraphs), hsk).level, w.id).toBe(w.level);
       const all = JSON.stringify(book.chapters);
-      if (w.kind !== 'classic') expect(all, w.id).not.toMatch(/Gutenberg|□注释|打字：|[\u3041-\u3096]/);
+      if (['nahan', 'zhaohua', 'chenlun', 'laocan'].includes(w.id)) expect(all, w.id).not.toMatch(/Gutenberg|□注释|打字：|[\u3041-\u3096]|<img/);
       expect(LEVEL_BANDS.some((b) => b.levels.includes(w.level)), w.id).toBe(true);
     }
-    // Beginners have something to read.
-    expect(LIBRARY.some((w) => w.level <= 2)).toBe(true);
+    // Real works only: every entry has a Project Gutenberg source.
+    for (const w of LIBRARY) expect(w.gutenbergId, w.id).toBeGreaterThan(0);
   });
 
   it('rates simple text easier than literary text', async () => {

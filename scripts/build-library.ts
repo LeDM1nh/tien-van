@@ -1,4 +1,4 @@
-// Builds the modern and graded parts of the library in public/data/classics/, and checks the HSK
+// Builds the later (post-classic) works of the library in public/data/classics/, and checks the HSK
 // difficulty recorded for every work (including the classics built by build-classics.ts).
 //
 // Usage: npx tsx scripts/build-library.ts <dir-with-gutenberg-clones>
@@ -7,16 +7,14 @@
 // Modern texts: the Project Gutenberg header, footer and licence are removed (as that licence requires
 // for redistribution without the trademark), the text is converted to simplified characters, re-flowed
 // into paragraphs and split at the story titles listed in shared/classics.ts.
-// Graded stories: content/graded/*.txt, original text written for this project, split at 第…章 lines.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import * as OpenCC from 'opencc-js';
-import { CLASSICS, GRADED, MODERN } from '../shared/classics.js';
-import { splitChapters } from '../src/lib/importers/chapters.js';
+import { CLASSICS, MODERN } from '../shared/classics.js';
 import { textDifficulty } from '../src/lib/difficulty.js';
 import { parseHsk } from '../src/lib/hsk.js';
-import { splitLong, stripGutenberg } from './build-classics.js';
+import { splitLong, stripGutenberg, toChapters } from './build-classics.js';
 
 type Chapter = { title: string; paragraphs: string[] };
 
@@ -27,8 +25,13 @@ const norm = (s: string) => s.replace(/[\s\u3000\r]+/g, '');
  * line or an indented line starts a paragraph. In texts where every line is indented and lines are
  * separated by single blank lines, only two or more blank lines end a paragraph.
  */
-export function splitAtTitles(body: string, titles: string[], convert: (s: string) => string): Chapter[] {
+export function splitAtTitles(body: string, titles: string[], convert: (s: string) => string, firstBefore?: string): Chapter[] {
   const lines = body.replace(/\r/g, '').split('\n');
+  if (firstBefore) {
+    const at = lines.findIndex((l) => norm(l).startsWith(norm(firstBefore)));
+    if (at < 0) throw new Error(`line not found: ${firstBefore}`);
+    lines.splice(at, 0, titles[0]);
+  }
   const filled = lines.filter((l) => l.trim());
   const doubleSpaced = filled.filter((l) => /^\s/.test(l)).length > 0.9 * filled.length;
   // Hard-wrap width: a line clearly shorter than this that ends a sentence also ends its paragraph.
@@ -102,13 +105,9 @@ function main() {
   let allOk = true;
   for (const meta of MODERN) {
     const file = path.join(srcDir, `pg${meta.gutenbergId}`, `${meta.gutenbergId}-0.txt`);
-    const { titles, ...rest } = meta;
-    const chapters = splitAtTitles(stripGutenberg(readFileSync(file, 'utf8')), titles, convert);
-    allOk = report(meta, chapters, write(rest, chapters)) && allOk;
-  }
-  for (const meta of GRADED) {
-    const { file, ...rest } = meta;
-    const chapters = splitChapters(readFileSync(path.join(root, 'content', 'graded', file), 'utf8'), meta.titleZh);
+    const { titles, split, firstBefore, ...rest } = meta;
+    const body = stripGutenberg(readFileSync(file, 'utf8'));
+    const chapters = split === 'hui' ? toChapters(body, convert) : splitAtTitles(body, titles ?? [], convert, firstBefore);
     allOk = report(meta, chapters, write(rest, chapters)) && allOk;
   }
   for (const meta of CLASSICS) {
