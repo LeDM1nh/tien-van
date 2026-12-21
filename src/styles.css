@@ -1212,3 +1212,13 @@ table.gloss td.zh {
     width: auto;
   }
 }
+.page-known {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 8px 0 4px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}

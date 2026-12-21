@@ -464,7 +464,14 @@ await check('Learning tools: HSK level, known words, pinyin only for unknown wor
   assert((await tok('长老').locator('.py .tone3').count()) === 2, 'tone colours missing');
   await page.getByTestId('tone-colors').uncheck();
   await page.getByTestId('py-mode').selectOption('all');
-  await page.getByTestId('display-menu').click();
+  await page.getByTestId('display-menu').click();  // LingQ-style: mark the rest of the page as known, then undo.
+  const pk = page.getByTestId('page-known');
+  await pk.getByRole('button', { name: /Tôi biết hết/ }).click();
+  await pk.getByRole('button', { name: 'Đồng ý' }).click();
+  await pk.getByText(/Đã đánh dấu \d+ từ/).waitFor();
+  assert((await vis('长老')) === 'visible', 'saved word changed by page-known');
+  await pk.getByRole('button', { name: 'Hoàn tác' }).click();
+  await pk.getByRole('button', { name: /Tôi biết hết/ }).waitFor();
 });
 
 await check('Stroke order: animation and writing practice open from the word card (data mocked)', async () => {

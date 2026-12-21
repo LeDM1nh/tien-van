@@ -121,6 +121,9 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   const [hsk, setHsk] = useState<HskTable | null>(() => getHsk());
   const [stats, setStats] = useState<ChapterStats | null>(null);
   const [strokes, setStrokes] = useState<string | null>(null);
+  // "I know the rest of this page" (LingQ): ask first, then offer an undo.
+  const [pageKnown, setPageKnown] = useState<{ step: 'confirm' } | { step: 'done'; terms: string[] } | null>(null);
+  useEffect(() => setPageKnown(null), [page, chapterIdx]);
   useEffect(() => {
     let alive = true;
     loadHsk().then((h) => alive && h && setHsk(h));
@@ -1063,6 +1066,52 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
             </div>
           ))}
         </div>
+
+        {(() => {
+          const pageNew = [
+            ...new Set(pageParas.flatMap((p) => tokensFor(p).filter((t) => t.word && !isNameLike(t.text) && wordStatus(t.text, statusSources) === 'new').map((t) => t.text))),
+          ];
+          if (!pageNew.length && pageKnown?.step !== 'done') return null;
+          return (
+            <div className="page-known" data-testid="page-known">
+              {pageKnown?.step === 'done' ? (
+                <>
+                  <span>Đã đánh dấu {pageKnown.terms.length} từ là đã biết.</span>
+                  <button
+                    className="btn small ghost"
+                    onClick={async () => {
+                      await setKnown(pageKnown.terms, false);
+                      setPageKnown(null);
+                      toast('Đã hoàn tác');
+                    }}
+                  >
+                    Hoàn tác
+                  </button>
+                </>
+              ) : pageKnown?.step === 'confirm' ? (
+                <>
+                  <span>Đánh dấu {pageNew.length} từ mới còn lại trên trang này là đã biết? Từ đã lưu (đang học) không bị đổi.</span>
+                  <button
+                    className="btn small primary"
+                    onClick={async () => {
+                      await setKnown(pageNew, true);
+                      setPageKnown({ step: 'done', terms: pageNew });
+                    }}
+                  >
+                    Đồng ý
+                  </button>
+                  <button className="btn small ghost" onClick={() => setPageKnown(null)}>
+                    Hủy
+                  </button>
+                </>
+              ) : (
+                <button className="btn small ghost" onClick={() => setPageKnown({ step: 'confirm' })} title="Như LingQ: đọc xong trang, đánh dấu những từ bạn không cần tra là đã biết">
+                  Tôi biết hết các từ mới còn lại trên trang ({pageNew.length})
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
         <div className="pager">
           <div className="row">
