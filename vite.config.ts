@@ -4,6 +4,8 @@ import react from '@vitejs/plugin-react';
 const apiPort = Number(process.env.PORT ?? 8787);
 
 export default defineConfig({
+  // Relative asset paths so the built app also works from a sub-folder on static hosting.
+  base: './',
   plugins: [react()],
   server: {
     host: '127.0.0.1',

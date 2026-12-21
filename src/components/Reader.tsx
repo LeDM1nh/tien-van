@@ -15,8 +15,10 @@ import {
   type ChapterRecord,
   type GlossaryEntry,
 } from '../lib/db';
+import { loadDictionary, getDictionary, type Dictionary } from '../lib/cvdict';
 import { CULTIVATION_TERMS } from '../lib/dict';
 import { offlineGloss, type OfflineGloss } from '../lib/gloss';
+import { dictEntriesFor, phrasesAround, shortVi, wordGloss } from '../lib/literal';
 import { segmentParagraph, type ForcedSpan, type Token } from '../lib/segment';
 import { speakMandarin } from '../lib/speech';
 import { chapterReview, saveWord, type ReviewItem } from '../lib/vocab';
@@ -98,6 +100,16 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   const [focus, setFocus] = useState<{ p: number; s: number } | null>(null);
   const [review, setReview] = useState<ReviewItem[] | null>(null);
   const [zhSize, setZhSize] = useState(() => Number(localStorage.getItem('tv-zh-size')) || 26);
+  const [dict, setDict] = useState<Dictionary | null>(() => getDictionary());
+  const [showVi, setShowVi] = useState(() => localStorage.getItem('tv-show-vi') === '1');
+
+  useEffect(() => {
+    let alive = true;
+    loadDictionary().then((d) => alive && d && setDict(d));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const container = useRef<HTMLDivElement>(null);
   const restoreTo = useRef<number | null>(null);
@@ -177,14 +189,14 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
       const forced: ForcedSpan[] = isSample
         ? SAMPLE_PARAGRAPHS[p].tokens.filter((t) => t.pinyin).map((t) => ({ start: t.start, end: t.end, pinyin: t.pinyin }))
         : refinements[p] ?? [];
-      const key = `${termsKey}#${JSON.stringify(forced)}`;
+      const key = `${termsKey}#${dict && !isSample ? 'd' : ''}#${JSON.stringify(forced)}`;
       const hit = tokenCache.current.get(p);
       if (hit && hit.key === key) return hit.tokens;
-      const tokens = segmentParagraph(chapter.paragraphs[p], { forced, terms: isSample ? [] : terms });
+      const tokens = segmentParagraph(chapter.paragraphs[p], { forced, terms: isSample ? [] : terms, dict: isSample ? undefined : dict ?? undefined });
       tokenCache.current.set(p, { key, tokens });
       return tokens;
     },
-    [chapter, isSample, refinements, terms, termsKey],
+    [chapter, isSample, refinements, terms, termsKey, dict],
   );
 
   const sampleInfo = useCallback(
@@ -195,6 +207,15 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   const glossFor = useCallback(
     (term: string): OfflineGloss | null => offlineGloss(term, { glossary: glossaryMap, vocab: vocabByTerm }),
     [glossaryMap, vocabByTerm],
+  );
+
+  // Short meaning under each word ("nghĩa dưới chữ"), from local data only.
+  const viFor = useCallback(
+    (t: Token): string | undefined => {
+      const g = wordGloss(t.text, t.pinyin, glossFor, dict);
+      return g ? shortVi(g.short, 14) : undefined;
+    },
+    [glossFor, dict],
   );
 
   // ---------- restore scroll position & track progress ----------
@@ -575,6 +596,11 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
 
   const cardTok = card ? tokensFor(card.p).find((t) => t.start === card.s) : undefined;
   const cardSample = card ? sampleInfo(card.p, card.s) : null;
+  const cardDict = cardTok && !cardSample ? dictEntriesFor(dict, cardTok.text, cardTok.pinyin) : [];
+  const cardPhrases =
+    card && cardTok && !cardSample
+      ? phrasesAround(tokensFor(card.p), tokensFor(card.p).indexOf(cardTok), dict).map((ph) => ({ text: ph.text, entries: dictEntriesFor(dict, ph.text) }))
+      : [];
   const firstWordStart = (p: number) => tokensFor(p).find((t) => t.word)?.start ?? -1;
   const panelRequest: AnalyzeRequest | null = panel
     ? (() => {
@@ -611,6 +637,18 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
         <span className="row" style={{ marginLeft: 'auto' }}>
           <button
             className="btn small"
+            aria-pressed={showVi}
+            title="Hiện nghĩa tiếng Việt ngắn dưới mỗi từ"
+            onClick={() => {
+              setShowVi(!showVi);
+              localStorage.setItem('tv-show-vi', showVi ? '0' : '1');
+            }}
+            data-testid="toggle-vi"
+          >
+            {showVi ? 'Ẩn nghĩa dưới chữ' : 'Nghĩa dưới chữ'}
+          </button>
+          <button
+            className="btn small"
             aria-label="Chữ nhỏ hơn"
             onClick={() => {
               const v = Math.max(18, zhSize - 2);
@@ -636,7 +674,8 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
 
       {!status.configured && !isSample && (
         <div className="notice" style={{ marginBottom: 12 }}>
-          Đang dùng chế độ offline: tách từ, pinyin và từ điển nhỏ có sẵn. Nghĩa theo ngữ cảnh và phân tích câu cần khóa API Claude (xem README).
+          Chế độ miễn phí: tách từ và cụm từ theo từ điển CVDICT, pinyin, nghĩa từng từ và ghi chú ngữ pháp tự động.{' '}
+          {dict ? '' : 'Đang tải từ điển… '}Bấm vào một câu (hoặc kéo chọn) rồi chọn “Phân tích câu” để xem dịch sát từng từ.
         </div>
       )}
       {isSample && (
@@ -736,7 +775,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           }}
         >
           {pageParas.map((p) => (
-            <Paragraph key={p} index={p} tokens={tokensFor(p)} focusStart={focus ? (focus.p === p ? focus.s : -1) : p === pageParas[0] ? firstWordStart(p) : -1} />
+            <Paragraph key={p} index={p} tokens={tokensFor(p)} viFor={showVi ? viFor : undefined} focusStart={focus ? (focus.p === p ? focus.s : -1) : p === pageParas[0] ? firstWordStart(p) : -1} />
           ))}
         </div>
 
@@ -780,6 +819,8 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           syllables={cardTok.syllables}
           offline={cardSample ? offlineGloss(cardTok.text, { sample: cardSample, glossary: glossaryMap }) : glossFor(cardTok.text)}
           contextual={lookups[lookupKey(card)] ?? null}
+          dictEntries={cardDict}
+          phrases={cardPhrases}
           claudeConfigured={status.configured}
           authored={!!cardSample}
           pinned={card.pinned}
@@ -791,7 +832,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           onSave={(meaning) => {
             const ctx = lookups[lookupKey(card)];
             const off = cardSample ? 'sample' : glossFor(cardTok.text)?.source;
-            saveFromCard(meaning, ctx?.status === 'done' ? 'claude' : off === 'glossary' ? 'glossary' : off === 'sample' ? 'sample' : off ? 'offline' : 'user');
+            saveFromCard(meaning, ctx?.status === 'done' ? 'claude' : off === 'glossary' ? 'glossary' : off === 'sample' ? 'sample' : off || cardDict.length ? 'offline' : 'user');
           }}
           onAnalyze={() => {
             openPanelFor(card.p, card.s, card.e);
@@ -818,6 +859,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           localForced={panelForced}
           terms={isSample ? [] : terms}
           offlineGlossFor={glossFor}
+          dict={dict}
           onPhraseHover={(ranges) => setPhraseHL(ranges ? { p: panel.p, ranges: ranges.map(([s, e]) => [s + panel.sentence.start, e + panel.sentence.start] as Range) } : null)}
           onSegments={(segs) =>
             refine(

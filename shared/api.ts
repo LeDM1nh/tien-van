@@ -77,7 +77,9 @@ export type ApiErrorCode =
   | 'rate_limited'
   | 'provider_error'
   | 'refused'
-  | 'network';
+  | 'network'
+  | 'local_unavailable'
+  | 'local_model_missing';
 
 export interface ApiError {
   error: { code: ApiErrorCode; messageVi: string };
@@ -86,4 +88,6 @@ export interface ApiError {
 export interface StatusResponse {
   configured: boolean;
   model: string | null;
+  /** Which AI answers contextual questions: Claude (paid API) or a free local model in Ollama. */
+  provider?: 'claude' | 'ollama' | null;
 }

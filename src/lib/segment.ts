@@ -132,18 +132,77 @@ export interface SegmentOptions {
   terms?: Iterable<string>;
   /** Refined spans (from the sample or Claude), applied before terms. */
   forced?: ForcedSpan[];
+  /** Offline dictionary used to keep known phrases together and split unknown merges. */
+  dict?: WordSet;
+}
+
+export interface WordSet {
+  has(word: string): boolean;
+  /** Known as an ordinary word (not only as a name or variant spelling). */
+  hasCommon?(word: string): boolean;
+}
+
+const MAX_PHRASE = 8;
+const HAN_ONLY = /^\p{Script=Han}+$/u;
+
+type Range = { start: number; end: number; pinyin?: string; locked?: boolean };
+
+/**
+ * Dictionary pass over the segmenter's output (never touching forced spans):
+ * 1. a multi-character segment the dictionary doesn't know is split by longest match;
+ * 2. runs of segments that together form a known word or phrase of 3+ characters
+ *    (idioms, names, set phrases such as 修炼成仙) are merged into one unit, and two single
+ *    characters that form an ordinary two-character word (只 + 见 → 只见) are joined.
+ */
+export function applyDictionary(text: string, ranges: Range[], dict: WordSet): Range[] {
+  const split: Range[] = [];
+  for (const r of ranges) {
+    const s = text.slice(r.start, r.end);
+    if (r.locked || s.length < 2 || !HAN_ONLY.test(s) || dict.has(s)) {
+      split.push(r);
+      continue;
+    }
+    // Work in code points so characters outside the BMP (𠀾) are never cut in half.
+    const cps = [...s];
+    const offs: number[] = [0];
+    for (const c of cps) offs.push(offs[offs.length - 1] + c.length);
+    let i = 0;
+    while (i < cps.length) {
+      let len = Math.min(MAX_PHRASE, cps.length - i);
+      while (len > 1 && !dict.has(cps.slice(i, i + len).join(''))) len--;
+      split.push({ start: r.start + offs[i], end: r.start + offs[i + len] });
+      i += len;
+    }
+  }
+  const out: Range[] = [];
+  for (let i = 0; i < split.length; ) {
+    const r = split[i];
+    let best = i;
+    if (!r.locked && HAN_ONLY.test(text.slice(r.start, r.end))) {
+      for (let j = i + 1; j < split.length && split[j].end - r.start <= MAX_PHRASE; j++) {
+        const q = split[j];
+        if (q.locked || q.start !== split[j - 1].end || !HAN_ONLY.test(text.slice(q.start, q.end))) break;
+        const w = text.slice(r.start, q.end);
+        if (w.length >= 3 ? dict.has(w) : j === i + 1 && r.end - r.start === 1 && q.end - q.start === 1 && (dict.hasCommon ?? dict.has)(w)) best = j;
+      }
+    }
+    out.push(best === i ? r : { start: r.start, end: split[best].end });
+    i = best + 1;
+  }
+  return out;
 }
 
 export function segmentParagraph(text: string, opts: SegmentOptions = {}): Token[] {
   const forced = mergeForced(opts.forced ?? [], opts.terms ? findTermSpans(text, opts.terms) : [], text.length);
-  const ranges: { start: number; end: number; pinyin?: string }[] = [];
+  let ranges: Range[] = [];
   let pos = 0;
   for (const f of forced) {
     if (f.start > pos) ranges.push(...icuSegments(text.slice(pos, f.start), pos));
-    ranges.push(f);
+    ranges.push({ ...f, locked: true });
     pos = f.end;
   }
   if (pos < text.length) ranges.push(...icuSegments(text.slice(pos), pos));
+  if (opts.dict) ranges = applyDictionary(text, ranges, opts.dict);
 
   const readings = readingsByOffset(text);
   return ranges.map((r) => {

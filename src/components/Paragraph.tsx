@@ -6,12 +6,14 @@ interface Props {
   tokens: Token[];
   /** Start offset of the token that should be in the tab order (roving tabindex), or -1. */
   focusStart: number;
+  /** Short Vietnamese meaning shown under each word (the "nghĩa dưới chữ" mode). */
+  viFor?: (t: Token) => string | undefined;
 }
 
 const OPENERS = /^[“‘「『《〈（(【〔\[]+$/;
 
 /** One paragraph: each token is an unbreakable Chinese-over-pinyin column; punctuation sticks to the word before it. */
-export const Paragraph = memo(function Paragraph({ index, tokens, focusStart }: Props) {
+export const Paragraph = memo(function Paragraph({ index, tokens, focusStart, viFor }: Props) {
   const groups: ReactNode[] = [];
   let pending: ReactNode[] = [];
   const flush = (key: string) => {
@@ -26,7 +28,7 @@ export const Paragraph = memo(function Paragraph({ index, tokens, focusStart }: 
   };
   let opener = false;
   tokens.forEach((t, i) => {
-    const el = <TokenView key={t.start} p={index} t={t} focusable={t.start === focusStart} />;
+    const el = <TokenView key={t.start} p={index} t={t} focusable={t.start === focusStart} vi={viFor ? (t.word ? viFor(t) ?? '' : '') : undefined} />;
     const isSpace = !t.word && !t.text.trim();
     if (t.word) {
       if (!opener) flush(String(i));
@@ -52,7 +54,7 @@ export const Paragraph = memo(function Paragraph({ index, tokens, focusStart }: 
   );
 });
 
-function TokenView({ p, t, focusable }: { p: number; t: Token; focusable: boolean }) {
+function TokenView({ p, t, focusable, vi }: { p: number; t: Token; focusable: boolean; vi?: string }) {
   if (!t.word) {
     return (
       <span className="tok punct" data-p={p} data-s={t.start} data-e={t.end}>
@@ -60,6 +62,7 @@ function TokenView({ p, t, focusable }: { p: number; t: Token; focusable: boolea
         <span className="py" aria-hidden="true">
           {'\u00a0'}
         </span>
+        {vi !== undefined && <span className="vi" aria-hidden="true" />}
       </span>
     );
   }
@@ -69,6 +72,11 @@ function TokenView({ p, t, focusable }: { p: number; t: Token; focusable: boolea
       <span className="py" aria-hidden="true">
         {t.pinyin}
       </span>
+      {vi !== undefined && (
+        <span className="vi" aria-hidden="true">
+          {vi}
+        </span>
+      )}
     </span>
   );
 }

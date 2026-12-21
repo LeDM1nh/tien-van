@@ -89,11 +89,11 @@ const okProvider: Provider = {
 describe('HTTP API', () => {
   it('reports status and requires explicit setup', async () => {
     const { base, post } = await start(null);
-    expect(await (await fetch(base + '/api/status')).json()).toEqual({ configured: false, model: null });
+    expect(await (await fetch(base + '/api/status')).json()).toEqual({ configured: false, model: null, provider: null });
     const r = await post('/api/lookup', { sentence: '他在山洞里修炼。', start: 5, end: 6 });
     expect(r.status).toBe(503);
     expect(r.body.error.code).toBe('not_configured');
-    expect(r.body.error.messageVi).toMatch(/ANTHROPIC_API_KEY/);
+    expect(r.body.error.messageVi).toMatch(/Ollama.*Claude/);
   });
 
   it('serves validated lookups and analyses without logging story text', async () => {

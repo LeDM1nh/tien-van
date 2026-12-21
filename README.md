@@ -21,9 +21,47 @@ npm start
 Open http://127.0.0.1:8787. The built-in sample chapter (第一章 山洞修炼) works fully offline, with
 hand-written Vietnamese explanations, pinyin, sentence analyses and examples.
 
+## The free path (no account, no API key)
+
+Everything below runs inside the browser, so it also works when the built app is put on free static
+hosting (see "Publishing as a website or phone app").
+
+- **CVDICT dictionary** (~122,000 Chinese → Vietnamese words and phrases, CC BY-SA 4.0). Loaded once
+  (about 4 MB) and cached. Hover cards show its meanings, readings that match the text come first,
+  and a "Cụm từ có chứa từ này" list shows longer phrases around the word (修炼成仙 around 修炼).
+- **Phrase recognition:** after the browser's word segmenter, a dictionary pass keeps known phrases,
+  idioms and names of 3+ characters together, joins ordinary two-character words that were split
+  (只 + 见 → 只见), and splits unknown merges by longest match. Glossary terms always win.
+- **Dịch sát từng từ:** the sentence panel shows a literal Vietnamese gloss for each word in Chinese
+  order, the whole sentence glued together, and its Hán Việt reading.
+- **Ngữ pháp trong câu:** rule-based notes for common patterns: 把/将, 被, 还没…就, 一…就, 越…越,
+  了/过/着, 是…的, 的 (word order), 在 + place + 里/上, 得/地 complements, directional and potential
+  complements, 比, (快)要…了, paired connectives (虽然…但是, 因为…所以, 如果…就, 连…都 …), questions
+  (吗, V不V) and classical particles (曰, 之, 乃, 其, 者, 矣, 乎…). Hovering a note highlights the words.
+- **Nghĩa dưới chữ:** a reader toggle that prints a short Vietnamese meaning under every word.
+- **Thư viện kinh điển:** 西游记 Tây Du Ký, 三国演义 Tam Quốc Diễn Nghĩa, 水浒传 Thủy Hử and
+  红楼梦 Hồng Lâu Mộng, from public-domain Project Gutenberg texts, converted to simplified characters
+  and split into chapters (回). Each downloads (about 1 MB) only when opened.
+
+Dictionary meanings are not contextual: they list what a word can mean, and the grammar notes help put
+the pieces in Vietnamese order. For natural whole-sentence translations, add an AI below.
+
+## Optional: free AI on your own computer (Ollama)
+
+1. Install Ollama (https://ollama.com) and download a model that knows Chinese well, for example
+   `ollama pull qwen3:8b` (about 5 GB; a 16 GB Mac handles it). Smaller models are faster but make more
+   mistakes.
+2. In `.env`: `AI_PROVIDER=ollama` and `OLLAMA_MODEL=qwen3:8b` (the exact name `ollama list` shows).
+3. Restart the app. The header shows "AI trên máy · qwen3:8b". Hover lookups and **Phân tích câu**
+   now use it; nothing leaves your computer. Local models are slower than Claude (`AI_TIMEOUT_MS`,
+   default 110000).
+
+The app talks only to `http://127.0.0.1:11434`. On a public website this option is not available.
+
+
 For development with hot reload: `npm run dev`, then open http://127.0.0.1:5173.
 
-## Turning on Claude (contextual meanings and sentence analysis)
+## Optional: Claude (paid API, best quality)
 
 1. Create an API key in the Anthropic Console (https://console.anthropic.com/settings/keys).
 2. `cp .env.example .env` and set `ANTHROPIC_API_KEY=...` in `.env`.
@@ -61,7 +99,8 @@ small offline dictionary. The app says clearly where a contextual explanation ne
   the same rendering. Notes should come from what you have already read, to avoid spoilers.
 
 Labels in cards and panels always say where a meaning comes from: **Soạn sẵn** (sample),
-**Thuật ngữ của bạn**, **Sổ từ**, **Từ điển offline**, or **Claude · theo ngữ cảnh**.
+**Thuật ngữ của bạn**, **Sổ từ**, **Từ điển Tiên Văn** (the small built-in list), **Từ điển CVDICT**, or
+**AI · theo ngữ cảnh** (Claude or the local Ollama model).
 
 ## Privacy and the Claude integration
 
@@ -114,3 +153,15 @@ small starter list; segmentation without Claude relies on the browser's ICU dict
 cultivation-term list and your glossary.
 
 Third-party licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Publishing as a website or phone app
+
+`npm run build` produces `dist/`, a static site with relative paths: the reader, dictionary, grammar
+notes and classic novels need no server. Upload `dist/` to any static host (GitHub Pages, Cloudflare
+Pages, Netlify). The app is a PWA: on a phone, open the site and choose "Add to Home Screen" to
+install it; after the first visit it works offline. On a static host the AI options are off (there is
+no `/api` server), and the app says so.
+
+Redistribution: CVDICT is CC BY-SA 4.0, so a public site must keep the credit shown at the bottom of
+the bookshelf and in THIRD_PARTY_NOTICES.md, and the dictionary file must stay under CC BY-SA. The
+classic novels are public domain.

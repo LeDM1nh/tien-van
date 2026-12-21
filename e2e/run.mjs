@@ -115,7 +115,7 @@ await check('App starts and shows the sample on the bookshelf', async () => {
   await page.goto(BASE);
   await page.waitForSelector('[data-testid=book]');
   assert((await page.locator('[data-testid=book]').count()) >= 1, 'no books');
-  assert(await page.getByText('Offline (chưa có khóa API)').isVisible(), 'offline status not shown');
+  assert(await page.getByText('Chế độ miễn phí (từ điển)').isVisible(), 'free-mode status not shown');
 });
 
 await check('Sample text renders with unchanged characters and punctuation', async () => {
@@ -337,7 +337,7 @@ await check('Restore chapter and paragraph after reload (EPUB chapter 2, long si
   assert((await page.locator('[data-testid=reader] .para').first().innerText()).includes('𠀾'), '𠀾 lost');
 });
 
-await check('Uploaded book without a key: local pinyin, offline gloss, and a clear note about the key', async () => {
+await check('Uploaded book without AI: pinyin, dictionary glosses, literal translation and grammar notes', async () => {
   await page.getByRole('button', { name: '← Giá sách' }).click();
   const b = page.locator('[data-testid=book]').filter({ has: page.getByRole('heading', { name: 'story-utf8', exact: true }) });
   await b.getByRole('button', { name: /Bắt đầu đọc|Đọc tiếp/ }).click();
@@ -346,12 +346,43 @@ await check('Uploaded book without a key: local pinyin, offline gloss, and a cle
   const card = page.locator('[data-testid=hover-card]');
   await card.waitFor();
   const t = await card.innerText();
-  assert(t.includes('zhǎnglǎo') && t.includes('trưởng lão') && /cần khóa API/.test(t), `card: ${t}`);
+  assert(t.includes('zhǎnglǎo') && t.includes('trưởng lão'), `card: ${t}`);
+  await page.waitForFunction(() => document.querySelector('[data-testid=hover-card]')?.textContent?.includes('CVDICT'), null, { timeout: 15000 });
   await page.mouse.move(5, 5);
   await dragSelect('他', '。', 1);
-  await page.waitForSelector('[data-testid=sentence-panel]');
-  assert(/cần khóa API Claude/.test(await page.locator('[data-testid=sentence-panel]').innerText()), 'missing-key note not shown');
+  await page.waitForSelector('[data-testid=sentence-panel] [data-testid=literal]');
+  const panelText = await page.locator('[data-testid=sentence-panel]').innerText();
+  assert(/Dịch sát từng từ/i.test(panelText) && /Âm Hán Việt/.test(panelText), `literal view missing: ${panelText}`);
   await page.keyboard.press('Escape');
+});
+
+await check('Classic library: open 西游记 on demand, dictionary phrases, meanings under words, grammar notes', async () => {
+  await page.getByRole('button', { name: '← Giá sách' }).click();
+  const classic = page.locator('[data-testid=classic]').filter({ hasText: 'Tây Du Ký' });
+  await classic.getByRole('button', { name: 'Mở truyện' }).click();
+  await page.waitForSelector('[data-testid=reader] .tok.w');
+  const title = await page.locator('select[aria-label="Chọn chương"]').inputValue();
+  assert(title === '0', 'did not open at chapter 1');
+  assert((await page.locator('select[aria-label="Chọn chương"] option').count()) === 100, 'expected 100 chapters');
+  // Dictionary pass keeps 盘古 / 混沌 etc. as words; meanings appear under words when toggled.
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid=reader] .tok.w .hz')].some((e) => e.textContent === '混沌'), null, { timeout: 15000 });
+  await page.getByTestId('toggle-vi').click();
+  const vi = await page.locator('[data-testid=reader] .para[data-p="1"] .tok.w .vi').allInnerTexts();
+  assert(vi.filter((v) => v.trim()).length >= 5, `few meanings under words: ${vi.join('|')}`);
+  await page.getByTestId('toggle-vi').click();
+  // A sentence with classical particles gets rule-based notes.
+  const t = page.locator('[data-testid=reader] .tok.w', { has: page.locator('.hz', { hasText: /^曰$/ }) }).first();
+  await t.click();
+  await page.getByRole('button', { name: 'Phân tích câu' }).click();
+  await page.waitForSelector('[data-testid=grammar-note]');
+  assert(/văn cổ/i.test(await page.locator('[data-testid=grammar-note]').first().innerText()), 'classical note missing');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '← Giá sách' }).click();
+  assert((await page.locator('[data-testid=classic]').filter({ hasText: 'Tây Du Ký' }).count()) === 0, 'opened classic still listed as not downloaded');
+  const shelved = page.locator('[data-testid=book]').filter({ hasText: '西游记' });
+  assert((await shelved.count()) === 1, 'classic not on the shelf');
+  await shelved.getByRole('button', { name: /Đọc tiếp|Bắt đầu đọc/ }).click();
+  await page.waitForSelector('[data-testid=reader] .tok.w');
 });
 
 await check('Invalid file is explained in Vietnamese and nothing is lost', async () => {
@@ -397,7 +428,7 @@ await check('Mocked Claude: contextual lookup, timeout and invalid data keep the
   await w.click();
   await fp.locator('[data-testid=hover-card]').getByText('[giả lập] nghĩa của 洞府').waitFor({ timeout: 5000 });
   assert((await fp.locator('[data-testid=hover-card] .src.claude').count()) === 1, 'contextual result not labelled as Claude');
-  assert(/từ điển offline/i.test(await fp.locator('[data-testid=hover-card]').innerText()), 'offline gloss not distinguished');
+  assert(/Từ điển (Tiên Văn|CVDICT)/i.test(await fp.locator('[data-testid=hover-card]').innerText()), 'offline gloss not distinguished');
   await fp.keyboard.press('Escape');
 
   // timeout
