@@ -106,7 +106,18 @@ small offline dictionary. The app says clearly where a contextual explanation ne
   Duplicates of the same word and reading are merged, keeping different meanings and example sentences.
   Delete entries or export UTF-8 CSV.
 - **Ôn tập chương:** up to five saved or repeatedly looked-up words from the chapter, shown in their
-  sentence. Recall, reveal, then **Ôn lại** or **Đã nhớ**.
+  sentence. Recall, reveal, then answer **Quên / Khó / Nhớ / Dễ**.
+- **Ôn tập hôm nay (spaced repetition):** in Sổ từ, review the words that are due plus up to 10 new
+  ones. Scheduling uses FSRS (ts-fsrs), as in Anki; each answer shows when the word returns. The tab
+  shows how many words are due. Keys: Space reveals, 1–4 answer.
+- **Known words:** “Đã biết” in a word card, or “Tôi đã biết HSK 1–N” in Sổ từ. Saved words count as
+  learning until their review interval reaches 21 days. Each chapter shows the share of words you know,
+  new words by HSK level and the most frequent new words.
+- **Hiển thị menu (reader):** pinyin for every word, only for unknown words, or hidden; tone colours;
+  blue underline for new words and yellow for learning words. Word cards show the HSK 3.0 level.
+- **Xuất Anki / Sao lưu:** Sổ từ exports an Anki import file (sentence and cloze included). The
+  bookshelf downloads and restores a JSON backup of all local data. Traditional-character books are
+  converted to simplified on import (option on the bookshelf).
 - **Thuật ngữ (per book):** names, sects, places and cultivation ranks with your preferred Vietnamese
   rendering. They keep terms together when segmenting, show in cards, and are sent to Claude so it uses
   the same rendering. Notes should come from what you have already read, to avoid spoilers.

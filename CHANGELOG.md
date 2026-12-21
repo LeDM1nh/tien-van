@@ -1,0 +1,76 @@
+# Changelog
+
+All notable changes to Tiên Văn. Each entry says why it helps learners. The gap analysis behind these
+changes is in [docs/competitor-review.md](docs/competitor-review.md).
+
+## Unreleased (branch `claude/improvements`)
+
+### Added
+
+- **Spaced repetition for the whole notebook (FSRS).** Sổ từ now has “Ôn tập hôm nay”: words that are
+  due, then up to 10 new words. Each answer is Quên / Khó / Nhớ / Dễ, and each button shows when the
+  word will come back (for example “3 ngày”). Scheduling uses FSRS through `ts-fsrs` (MIT), the same
+  algorithm Anki uses by default. The chapter review uses the same schedule. The “Sổ từ” tab shows how
+  many words are due. Keyboard: 1–4 to answer, Space to reveal.
+  *Why:* before, a saved word was reviewed only if the learner remembered to open a chapter review, and
+  “Đã nhớ” never brought it back. Timed reviews are what keeps vocabulary in long-term memory
+  (Pleco, LingQ, Du Chinese and Anki all do this).
+- **Known words and word status (new / learning / known).** “Đã biết” in the word card marks a word as
+  known; saved words count as learning until their review interval reaches 21 days, then as known.
+  In Sổ từ, “Tôi đã biết HSK 1–N” marks a whole HSK level as known in one click.
+  *Why:* learners can see what they actually know, as in LingQ and Readibu, and every number below
+  depends on it.
+- **Pinyin only for unknown words, or no pinyin.** New “Hiển thị” menu in the reader: pinyin for every
+  word, only for words not yet known, or hidden (it still appears when you point at or pin a word).
+  *Why:* always-on pinyin lets the eye skip the characters; Du Chinese and Readibu offer the same
+  choice so learners can wean themselves off it.
+- **Colour for new and learning words.** Optional: new words get a blue underline, learning words a
+  yellow background (LingQ's convention).
+  *Why:* shows at a glance which words in a paragraph are worth attention.
+- **Tone colours.** Optional colouring of pinyin by tone (1 red, 2 orange, 3 green, 4 blue, neutral grey;
+  the MDBG/Zhongwen colours), with lighter colours in dark mode.
+  *Why:* tones are hard for Vietnamese speakers too (tones 2/3 and 1/4 are often confused); colour makes
+  them visible while reading.
+- **HSK 3.0 levels.** The word card shows a badge such as “HSK 3” or “HSK 7–9”. Data: Complete HSK
+  Vocabulary (MIT), reduced to word + level by `scripts/build-hsk.ts` (46 kB, loaded on first use).
+  *Why:* learners study by HSK level; the badge tells them whether a word is core vocabulary to learn now
+  or rare vocabulary they can skip.
+- **Chapter difficulty.** Under each chapter title: “Bạn đã biết N% số từ của chương · M từ mới”, with a
+  bar, new words by HSK level, and the most frequent new words in the chapter (a pre-reading list).
+  Names and glossary terms are not counted.
+  *Why:* research on extensive reading suggests ~95–98% known words for comfortable reading; learners
+  can now choose chapters at the right level and pre-learn the words that matter most.
+- **Anki export.** “Xuất Anki” in Sổ từ writes a tab-separated file that Anki imports directly
+  (File → Import): Hanzi, Pinyin, Meaning, the example sentence with the word in bold, the same
+  sentence with the word blanked, and tags per book.
+  *Why:* many learners already review on their phone in Anki; Zhongwen and Pleco offer the same export.
+- **Backup and restore.** “Sao lưu dữ liệu” on the bookshelf downloads one JSON file with books, reading
+  positions, the notebook, review schedules, glossaries and known words; restoring merges it back
+  (known words are merged, never dropped).
+  *Why:* everything lives only in the browser, which can clear it (private mode, “clear site data”, a
+  new phone). This is the only way to move to another device without losing months of work.
+- **Traditional characters are converted on import.** Books in traditional characters (繁體) are
+  converted to simplified with opencc-js when they are added, unless the learner unticks the option.
+  *Why:* the grammar notes, HSK levels, name detection and glossaries all work on simplified text, and
+  many web novels are published in traditional characters.
+
+### Changed
+
+- The chapter review now has four answers (Quên / Khó / Nhớ / Dễ) instead of “Ôn lại / Đã nhớ”, and
+  updates the same FSRS schedule. Forgotten words come back once more at the end of the session.
+- A one-line placeholder keeps the chapter text from jumping while the chapter statistics are computed.
+
+### Tests
+
+- New unit tests (`tests/learning-progress.test.ts`): HSK data and build script, FSRS scheduling and
+  daily queue, word status and chapter statistics, tone detection, Anki export, backup round trip,
+  traditional → simplified conversion.
+- New browser checks in `e2e/run.mjs`: HSK badge, marking a word known, pinyin only for unknown words,
+  tone colours, chapter statistics, daily review with interval preview, Anki export, backup and restore.
+
+### Third-party
+
+- `ts-fsrs` 5.4 (MIT) added as a dependency. Version 5 is used because version 6 needs Node 24, and
+  this project supports Node 20.12+.
+- `public/data/hsk/hsk30.txt.gz` from Complete HSK Vocabulary (MIT), credited in
+  THIRD_PARTY_NOTICES.md and in the bookshelf footer.
