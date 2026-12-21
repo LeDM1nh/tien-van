@@ -1,5 +1,6 @@
 import { memo, type ReactNode } from 'react';
-import type { Token } from '../lib/segment';
+import { toneOf, type WordStatus } from '../lib/progress';
+import { joinSyllables, type Token } from '../lib/segment';
 
 interface Props {
   index: number;
@@ -8,12 +9,16 @@ interface Props {
   focusStart: number;
   /** Short Vietnamese meaning shown under each word (the "nghĩa dưới chữ" mode). */
   viFor?: (t: Token) => string | undefined;
+  /** Learning status of each word, for pinyin hiding and status colours. */
+  statusFor?: (t: Token) => WordStatus | undefined;
+  /** Colour pinyin syllables by tone. */
+  toneColors?: boolean;
 }
 
 const OPENERS = /^[“‘「『《〈（(【〔\[]+$/;
 
 /** One paragraph: each token is an unbreakable Chinese-over-pinyin column; punctuation sticks to the word before it. */
-export const Paragraph = memo(function Paragraph({ index, tokens, focusStart, viFor }: Props) {
+export const Paragraph = memo(function Paragraph({ index, tokens, focusStart, viFor, statusFor, toneColors }: Props) {
   const groups: ReactNode[] = [];
   let pending: ReactNode[] = [];
   const flush = (key: string) => {
@@ -28,7 +33,17 @@ export const Paragraph = memo(function Paragraph({ index, tokens, focusStart, vi
   };
   let opener = false;
   tokens.forEach((t, i) => {
-    const el = <TokenView key={t.start} p={index} t={t} focusable={t.start === focusStart} vi={viFor ? (t.word ? viFor(t) ?? '' : '') : undefined} />;
+    const el = (
+      <TokenView
+        key={t.start}
+        p={index}
+        t={t}
+        focusable={t.start === focusStart}
+        vi={viFor ? (t.word ? viFor(t) ?? '' : '') : undefined}
+        status={t.word ? statusFor?.(t) : undefined}
+        toneColors={toneColors}
+      />
+    );
     const isSpace = !t.word && !t.text.trim();
     if (t.word) {
       if (!opener) flush(String(i));
@@ -54,7 +69,22 @@ export const Paragraph = memo(function Paragraph({ index, tokens, focusStart, vi
   );
 });
 
-function TokenView({ p, t, focusable, vi }: { p: number; t: Token; focusable: boolean; vi?: string }) {
+/** Pinyin with one span per syllable, coloured by tone (Pleco/Zhongwen colours via CSS classes). */
+function PinyinView({ t, toneColors }: { t: Token; toneColors?: boolean }) {
+  const syl = t.syllables.filter(Boolean);
+  if (!toneColors || !syl.length || joinSyllables(syl) !== t.pinyin) return <>{t.pinyin}</>;
+  return (
+    <>
+      {syl.map((s, i) => (
+        <span key={i} className={`tone${toneOf(s)}`}>
+          {i > 0 && /^[aeoāáǎàēéěèōóǒò]/.test(s) ? `'${s}` : s}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function TokenView({ p, t, focusable, vi, status, toneColors }: { p: number; t: Token; focusable: boolean; vi?: string; status?: WordStatus; toneColors?: boolean }) {
   if (!t.word) {
     return (
       <span className="tok punct" data-p={p} data-s={t.start} data-e={t.end}>
@@ -67,10 +97,17 @@ function TokenView({ p, t, focusable, vi }: { p: number; t: Token; focusable: bo
     );
   }
   return (
-    <span className="tok w" data-p={p} data-s={t.start} data-e={t.end} tabIndex={focusable ? 0 : -1} aria-label={`${t.text} ${t.pinyin}`}>
+    <span
+      className={`tok w${status ? ` st-${status}` : ''}`}
+      data-p={p}
+      data-s={t.start}
+      data-e={t.end}
+      tabIndex={focusable ? 0 : -1}
+      aria-label={`${t.text} ${t.pinyin}`}
+    >
       <span className="hz">{t.text}</span>
       <span className="py" aria-hidden="true">
-        {t.pinyin}
+        <PinyinView t={t} toneColors={toneColors} />
       </span>
       {vi !== undefined && (
         <span className="vi" aria-hidden="true">

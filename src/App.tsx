@@ -4,12 +4,14 @@ import { GlossaryPage } from './components/GlossaryPage';
 import { Notebook } from './components/Notebook';
 import { Reader } from './components/Reader';
 import { installSample } from './lib/library';
+import { dueCount } from './lib/vocab';
 import { AppProvider, useApp } from './state';
 
 type View = { name: 'shelf' } | { name: 'reader'; bookId: string; chapter?: number; nonce: number } | { name: 'notebook' } | { name: 'glossary'; bookId: string };
 
 function Shell() {
-  const { status } = useApp();
+  const { status, vocab } = useApp();
+  const due = dueCount(vocab);
   const [view, setView] = useState<View | null>(null);
   const [startupError, setStartupError] = useState<string | null>(null);
 
@@ -43,6 +45,11 @@ function Shell() {
           </button>
           <button aria-current={view?.name === 'notebook' ? 'page' : undefined} onClick={() => setView({ name: 'notebook' })}>
             Sổ từ
+            {due > 0 && (
+              <span className="due-badge" title={`${due} từ đến hạn ôn`} data-testid="due-badge">
+                {due}
+              </span>
+            )}
           </button>
         </nav>
       </header>

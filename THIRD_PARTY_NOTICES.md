@@ -15,6 +15,7 @@ All are installed from npm; see each package for its full license text.
 | express | Local API server | MIT |
 | @anthropic-ai/sdk | Official Anthropic API client | MIT |
 | zod | Request/response validation | MIT |
+| ts-fsrs | FSRS spaced-repetition scheduler for the notebook review | MIT |
 
 Word segmentation uses the browser's built-in `Intl.Segmenter` (ICU dictionary), so no extra
 segmentation data is bundled.
@@ -50,3 +51,10 @@ Project Gutenberg is not associated with this app.
 Built by `scripts/build-pos.ts` from `jieba/dict.txt` in jieba (https://github.com/fxsjy/jieba,
 commit 67fa2e36e72f69d9134b8a1037b83fbb070b9775), MIT License, Copyright (c) 2013 Sun Junyi. Only
 each word and a coarse version of its part-of-speech tag are kept.
+
+### HSK 3.0 levels (`public/data/hsk/hsk30.txt.gz`)
+
+Built by `scripts/build-hsk.ts` from `complete.min.json` in Complete HSK Vocabulary
+(https://github.com/drkameleon/complete-hsk-vocabulary, commit 7ac65bf1a6387d35f1ade478906172a19311c7f9),
+MIT License, Copyright (c) 2026 Yanis Zafirópulos. Only each word and its new-HSK (3.0) level are kept;
+the list's English meanings (from CC-CEDICT) are not copied. Level 7 stands for the combined 7–9 band.
