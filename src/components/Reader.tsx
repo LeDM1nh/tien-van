@@ -898,7 +898,13 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
         {stats && stats.words > 0 && (
           <details className="chapter-stats" data-testid="chapter-stats">
             <summary>
-              Bạn đã biết <b>{stats.knownPct}%</b> số từ của chương · {stats.newUnique} từ mới
+              {known.size === 0 && stats.knownWords === 0 ? (
+                <>Chưa đánh dấu từ đã biết · {stats.newUnique} từ khác nhau trong chương · bấm để xem từ nên học trước</>
+              ) : (
+                <>
+                  Bạn đã biết <b>{stats.knownPct}%</b> số từ của chương · {stats.newUnique} từ mới
+                </>
+              )}
               {stats.learningWords > 0 && <> · {stats.learningWords} lượt từ đang học</>}
             </summary>
             <div className="stats-body">

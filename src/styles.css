@@ -1193,3 +1193,22 @@ table.gloss td.zh {
   background: var(--card);
   touch-action: none;
 }
+.reader-bar {
+  position: relative;
+}
+.reader-bar > .row {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: flex-end;
+}
+@media (max-width: 640px) {
+  /* On phones the menu spans the toolbar instead of hanging off its button. */
+  .reader-bar .menu {
+    position: static;
+  }
+  .reader-bar .menu-body {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+}

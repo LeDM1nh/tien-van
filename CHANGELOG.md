@@ -77,6 +77,11 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   updates the same FSRS schedule. Forgotten words come back once more at the end of the session.
 - A one-line placeholder keeps the chapter text from jumping while the chapter statistics are computed.
 
+- On phones the “Hiển thị” menu spans the toolbar instead of running off-screen, and the toolbar buttons
+  wrap instead of being cut off.
+- Before any word is marked known, the chapter line says so and points to the new-word list, instead of
+  showing a discouraging “0%”.
+
 ### Tests
 
 - New unit tests (`tests/learning-progress.test.ts`): HSK data and build script, FSRS scheduling and

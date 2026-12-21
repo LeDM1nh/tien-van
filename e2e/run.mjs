@@ -439,7 +439,7 @@ await check('Learning tools: HSK level, known words, pinyin only for unknown wor
   await b.getByRole('button', { name: /Bắt đầu đọc|Đọc tiếp/ }).click();
   await page.selectOption('select[aria-label="Chọn chương"]', '0');
   await page.waitForSelector('[data-testid=chapter-stats]');
-  assert(/Bạn đã biết \d+%/.test(await page.getByTestId('chapter-stats').innerText()), 'no known-word share');
+  assert(/Bạn đã biết \d+%|Chưa đánh dấu từ đã biết/.test(await page.getByTestId('chapter-stats').innerText()), 'no known-word share');
   await page.getByTestId('chapter-stats').locator('summary').click();
   const firstNew = page.getByTestId('top-new').locator('li').first();
   assert((await firstNew.locator('.tn-meaning').innerText()).trim().length > 0, 'new word without a meaning');
