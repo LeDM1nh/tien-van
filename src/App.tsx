@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react';
+import { Bookshelf } from './components/Bookshelf';
+import { GlossaryPage } from './components/GlossaryPage';
+import { Notebook } from './components/Notebook';
+import { Reader } from './components/Reader';
+import { installSample } from './lib/library';
+import { AppProvider, useApp } from './state';
+
+type View = { name: 'shelf' } | { name: 'reader'; bookId: string; chapter?: number; nonce: number } | { name: 'notebook' } | { name: 'glossary'; bookId: string };
+
+function Shell() {
+  const { status } = useApp();
+  const [view, setView] = useState<View | null>(null);
+  const [startupError, setStartupError] = useState<string | null>(null);
+
+  useEffect(() => {
+    installSample()
+      .then(() => setView({ name: 'shelf' }))
+      .catch(() => {
+        setStartupError('Trình duyệt không cho phép lưu dữ liệu (IndexedDB). Hãy tắt chế độ ẩn danh hoặc cho phép lưu trữ cho trang này.');
+        setView({ name: 'shelf' });
+      });
+  }, []);
+
+  const open = (bookId: string, chapter?: number) => setView({ name: 'reader', bookId, chapter, nonce: Date.now() });
+
+  return (
+    <>
+      <header className="topbar">
+        <button className="brand" onClick={() => setView({ name: 'shelf' })}>
+          <span className="seal" aria-hidden="true">
+            仙
+          </span>
+          Tiên Văn
+        </button>
+        <span className="faint" title={status.model ?? ''}>
+          <span className={`status-dot${status.configured ? ' on' : ''}`} aria-hidden="true" />
+          <span className="status-text">{status.configured ? 'Claude đã kết nối' : 'Offline (chưa có khóa API)'}</span>
+        </span>
+        <nav className="nav" aria-label="Chính">
+          <button aria-current={view?.name === 'shelf' || view?.name === 'reader' ? 'page' : undefined} onClick={() => setView({ name: 'shelf' })}>
+            Giá sách
+          </button>
+          <button aria-current={view?.name === 'notebook' ? 'page' : undefined} onClick={() => setView({ name: 'notebook' })}>
+            Sổ từ
+          </button>
+        </nav>
+      </header>
+      {startupError && (
+        <div className="page">
+          <div className="notice error">{startupError}</div>
+        </div>
+      )}
+      <main>
+        {view?.name === 'shelf' && <Bookshelf onOpen={open} onGlossary={(bookId) => setView({ name: 'glossary', bookId })} />}
+        {view?.name === 'reader' && (
+          <Reader
+            key={`${view.bookId}:${view.nonce}`}
+            bookId={view.bookId}
+            initialChapter={view.chapter}
+            onBack={() => setView({ name: 'shelf' })}
+            onGlossary={(bookId) => setView({ name: 'glossary', bookId })}
+          />
+        )}
+        {view?.name === 'notebook' && <Notebook />}
+        {view?.name === 'glossary' && <GlossaryPage bookId={view.bookId} onRead={() => open(view.bookId)} />}
+      </main>
+    </>
+  );
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <Shell />
+    </AppProvider>
+  );
+}

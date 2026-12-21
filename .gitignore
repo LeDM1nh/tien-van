@@ -1,0 +1,33 @@
+# dependencies and build output
+node_modules/
+dist/
+*.tsbuildinfo
+
+# local environment (keep .env.example)
+.env
+.env.*
+!.env.example
+
+# real uploaded stories, local exports and scratch files
+uploads/
+stories/
+books/
+exports/
+*.csv
+tien-van-so-tu-*.csv
+*.local
+.scratch/
+tmp/
+*.tmp
+*.log
+
+# editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# test artifacts
+playwright-report/
+test-results/
+coverage/
