@@ -655,6 +655,27 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
     toast(`Đã lưu “${tok.text}” vào Sổ từ`);
   }
 
+  /** Save a word from the chapter's new-word list, with its first sentence in the chapter as example. */
+  async function savePreview(p: number, tok: Token, meaning: string) {
+    if (!chapter || !book || chapterIdx === null) return;
+    await saveWord({
+      term: tok.text,
+      pinyin: tok.pinyin,
+      meaning: { vi: meaning, source: 'offline', addedAt: Date.now() },
+      example: {
+        sentence: sentenceAt(chapter.paragraphs[p], tok.start).text.trim(),
+        bookId,
+        bookTitle: book.title,
+        chapterIndex: chapterIdx,
+        chapterTitle: book.chapterTitles[chapterIdx],
+        paragraph: p,
+        addedAt: Date.now(),
+      },
+    });
+    await refreshVocab();
+    toast(`Đã lưu “${tok.text}” vào Sổ từ`);
+  }
+
   async function savePhrase(p: { term: string; pinyin: string; meaning: string; source: 'claude' | 'sample' | 'offline' }) {
     if (!panel || !book || chapterIdx === null) return;
     await saveWord({
@@ -884,15 +905,34 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
               </div>
               {stats.topNew.length > 0 && (
                 <>
-                  <div className="faint">Từ mới gặp nhiều nhất (nên xem trước khi đọc):</div>
-                  <div className="top-new" lang="zh-CN">
-                    {stats.topNew.map((w) => (
-                      <span key={w.term} className="chip" title={`${w.count} lần${w.level ? ` · ${hskLabel(w.level)}` : ''}`}>
-                        {w.term}
-                        <small>×{w.count}</small>
-                      </span>
-                    ))}
-                  </div>
+                  <div className="faint">Từ mới gặp nhiều nhất trong chương (nên học trước khi đọc):</div>
+                  <ul className="top-new" data-testid="top-new">
+                    {stats.topNew.map((w) => {
+                      const g = glossOrGuess(w.token, glossFor, dict, lastResort);
+                      const saved = vocabByTerm.has(w.term);
+                      return (
+                        <li key={w.term}>
+                          <span className="zh" lang="zh-CN">
+                            {w.term}
+                          </span>
+                          <span className="dict-py">{w.token.pinyin}</span>
+                          <span className="tn-meaning">{g ? shortVi(g.full || g.short, 50) : ''}</span>
+                          <span className="faint tn-meta">
+                            ×{w.count}
+                            {w.level ? ` · ${hskLabel(w.level)}` : ''}
+                          </span>
+                          <span className="tn-actions">
+                            <button className="btn small" disabled={saved} onClick={() => savePreview(w.p, w.token, g?.full || g?.short || '')}>
+                              {saved ? 'Đã lưu' : 'Lưu'}
+                            </button>
+                            <button className="btn small ghost" onClick={() => setKnown([w.term], true)}>
+                              Đã biết
+                            </button>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </>
               )}
               <div className="faint">Muốn con số chính xác hơn? Trong Sổ từ, đánh dấu các cấp HSK bạn đã học là “đã biết”.</div>

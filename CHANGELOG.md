@@ -40,6 +40,11 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   Names and glossary terms are not counted.
   *Why:* research on extensive reading suggests ~95–98% known words for comfortable reading; learners
   can now choose chapters at the right level and pre-learn the words that matter most.
+- **Pre-reading word list.** Opening the chapter statistics lists the 12 most frequent new words with
+  pinyin, a short Vietnamese meaning, how often they occur and their HSK level, each with **Lưu** (saves
+  it with its first sentence in the chapter as example) and **Đã biết**.
+  *Why:* learning the handful of words that repeat most in a chapter before reading it makes the
+  chapter much easier, like the vocabulary list Du Chinese shows before each lesson.
 - **Anki export.** “Xuất Anki” in Sổ từ writes a tab-separated file that Anki imports directly
   (File → Import): Hanzi, Pinyin, Meaning, the example sentence with the word in bold, the same
   sentence with the word blanked, and tags per book.

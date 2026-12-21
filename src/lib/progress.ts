@@ -30,7 +30,7 @@ export interface ChapterStats {
   /** Distinct new words by HSK level; key 0 = outside the HSK list. */
   newByLevel: Record<number, number>;
   /** Most frequent new words in the chapter, for a quick pre-reading list. */
-  topNew: { term: string; count: number; level: HskLevel | 0 }[];
+  topNew: { term: string; count: number; level: HskLevel | 0; p: number; token: Token }[];
 }
 
 export function chapterStats(paragraphs: Token[][], src: StatusSources, opts: { skip?: (term: string) => boolean; hsk?: HskTable | null } = {}): ChapterStats {
@@ -38,16 +38,20 @@ export function chapterStats(paragraphs: Token[][], src: StatusSources, opts: { 
   let knownWords = 0;
   let learningWords = 0;
   const newCounts = new Map<string, number>();
-  for (const toks of paragraphs) {
+  const firstSeen = new Map<string, { p: number; token: Token }>();
+  paragraphs.forEach((toks, p) => {
     for (const t of toks) {
       if (!t.word || opts.skip?.(t.text)) continue;
       words++;
       const st = wordStatus(t.text, src);
       if (st === 'known') knownWords++;
       else if (st === 'learning') learningWords++;
-      else newCounts.set(t.text, (newCounts.get(t.text) ?? 0) + 1);
+      else {
+        newCounts.set(t.text, (newCounts.get(t.text) ?? 0) + 1);
+        if (!firstSeen.has(t.text)) firstSeen.set(t.text, { p, token: t });
+      }
     }
-  }
+  });
   const newByLevel: Record<number, number> = {};
   for (const term of newCounts.keys()) {
     const lv = opts.hsk?.get(term) ?? 0;
@@ -56,7 +60,7 @@ export function chapterStats(paragraphs: Token[][], src: StatusSources, opts: { 
   const topNew = [...newCounts]
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh'))
     .slice(0, 12)
-    .map(([term, count]) => ({ term, count, level: opts.hsk?.get(term) ?? (0 as const) }));
+    .map(([term, count]) => ({ term, count, level: opts.hsk?.get(term) ?? (0 as const), ...firstSeen.get(term)! }));
   return {
     words,
     knownWords,
