@@ -4,7 +4,7 @@ import type { GlossaryEntry } from '../lib/db';
 import type { DictEntry } from '../lib/cvdict';
 import { KIND_LABEL, SOURCE_LABEL, type OfflineGloss } from '../lib/gloss';
 import { shortVi } from '../lib/literal';
-import { hanViet } from '../lib/hanviet';
+import { hanViet, titleCase } from '../lib/hanviet';
 
 export interface Contextual {
   status: 'loading' | 'done' | 'error';
@@ -23,6 +23,10 @@ interface Props {
   dictEntries: DictEntry[];
   /** Longer dictionary phrases that include the word, e.g. 修炼成仙 around 修炼. */
   phrases: { text: string; entries: DictEntry[] }[];
+  /** Per-character help when the dictionary doesn't know the word. */
+  chars: { char: string; pinyin: string; hv: string; vi: string }[];
+  /** The word was recognised as a likely name. */
+  isName: boolean;
   claudeConfigured: boolean;
   authored: boolean;
   pinned: boolean;
@@ -125,7 +129,7 @@ export function HoverCard(props: Props) {
       <div className="pinyin">{shownPinyin}</div>
       {hv && <div className="hv">Hán Việt: {hv}</div>}
 
-      {offline && (
+      {offline && offline.vi && (
         <div className="meaning" data-testid="offline-gloss">
           <span className="src">{SOURCE_LABEL[offline.source]}</span>
           {offline.vi}
@@ -159,11 +163,35 @@ export function HoverCard(props: Props) {
         </div>
       )}
 
-      {!props.authored && (props.claudeConfigured || (!offline && !props.dictEntries.length)) && (
+      {!props.authored && props.chars.length > 0 && (
+        <div className="section" data-testid="unknown-word">
+          {!props.isName && <div className="faint">Từ này chưa có trong từ điển. Nghĩa từng chữ (đoán):</div>}
+          {props.isName && <div className="faint">Tên riêng thường đọc theo âm Hán Việt. Nghĩa từng chữ:</div>}
+          {props.chars.map((c, i) => (
+            <div key={i} className="char-row">
+              <span className="zh" lang="zh-CN">
+                {c.char}
+              </span>{' '}
+              <span className="dict-py">{c.pinyin}</span>
+              {c.hv && <b>{titleCase(c.hv)}</b>}
+              {c.vi && <span> · {shortVi(c.vi, 40)}</span>}
+            </div>
+          ))}
+          <div className="ext-links">
+            <a href={`https://hvdic.thivien.net/whv/${encodeURIComponent(term)}`} target="_blank" rel="noreferrer">
+              Tra Hán Việt (thivien)
+            </a>
+            <a href={`https://translate.google.com/?sl=zh-CN&tl=vi&op=translate&text=${encodeURIComponent(term)}`} target="_blank" rel="noreferrer">
+              Google Dịch
+            </a>
+          </div>
+          <div className="faint">{pinned ? 'Biết nghĩa rồi? Bấm “+ Thuật ngữ” để lưu cách gọi của bạn cho cả truyện.' : 'Bấm để ghim thẻ, rồi “+ Thuật ngữ” để tự thêm nghĩa.'}</div>
+        </div>
+      )}
+
+      {!props.authored && props.claudeConfigured && (
         <div className="section" data-testid="contextual">
-          {!props.claudeConfigured ? (
-            <div className="faint">Chưa có nghĩa trong từ điển cho từ này. Xem âm Hán Việt ở trên, hoặc tự ghi nghĩa khi ghim thẻ.</div>
-          ) : !contextual ? (
+          {!contextual ? (
             <div className="faint">{pinned ? 'Đang chuẩn bị tra cứu…' : 'Giữ chuột hoặc bấm để tra theo ngữ cảnh.'}</div>
           ) : contextual.status === 'loading' ? (
             <div className="loading">AI đang tra theo ngữ cảnh…</div>
@@ -246,7 +274,10 @@ export function HoverCard(props: Props) {
             className="btn small ghost"
             onClick={() => {
               if (!pinned) props.onPin();
-              setGlossForm({ vi: ctx?.meaningVi?.split(/[,;(（]/)[0].trim() || hv || '', kind: 'name' });
+              setGlossForm({
+                vi: ctx?.meaningVi?.split(/[,;(（]/)[0].trim() || (props.isName || !meaningForSave ? titleCase(hv) : meaningForSave.split(/[;,]/)[0].trim()) || '',
+                kind: props.isName || !meaningForSave ? 'name' : 'other',
+              });
             }}
           >
             {props.inGlossary ? 'Sửa thuật ngữ' : '+ Thuật ngữ'}

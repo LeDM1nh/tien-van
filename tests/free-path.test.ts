@@ -156,3 +156,21 @@ describe('sentence structure and rough translation', async () => {
     expect(run('你去不去？').roughVi).toMatch(/có đi không\?$/);
   });
 });
+
+describe('name detection', async () => {
+  const { detectNames } = await import('../src/lib/names');
+  const d = parseCedict('张 张 [zhang1] /mở ra; tờ/\n高兴 高兴 [gao1 xing4] /vui/\n长老 长老 [zhang3 lao3] /trưởng lão/\n后山 后山 [hou4 shan1] /núi phía sau/\n');
+  const text = '林风走进青云宗。林风看着青云宗的大门，心中高兴。张长老在后山修炼。王说：后山很高。';
+  const names = detectNames(text, d);
+  it('finds repeated person and sect names and names before a title', () => {
+    expect(names.get('林风')).toBe('person');
+    expect(names.get('青云宗')).toBe('place');
+    expect(names.get('张')).toBe('person');
+  });
+  it('ignores ordinary words, partial names and glossary terms', () => {
+    expect(names.has('云宗')).toBe(false);
+    expect(names.has('后山')).toBe(false);
+    expect(names.has('高兴')).toBe(false);
+    expect(detectNames(text, d, ['林风']).has('林风')).toBe(false);
+  });
+});

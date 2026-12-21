@@ -12,6 +12,8 @@ export interface WordGloss {
   /** Fuller meaning for lists and cards. */
   full: string;
   source: WordGlossSource;
+  /** True when the meaning was glued together from single characters. */
+  guess?: boolean;
 }
 
 /** "(đạo sĩ) tu luyện khổ hạnh; thực hành…" → "tu luyện khổ hạnh". Keeps a lone "(trợ từ …)". */
@@ -28,19 +30,22 @@ export function dictEntriesFor(dict: Dictionary | null, term: string, pinyin?: s
   return dict ? rankEntries(dict.lookup(term), pinyin) : [];
 }
 
+/** Last resort for words no source knows, e.g. their Hán Việt reading. */
+export type LastResort = (term: string) => WordGloss | null;
+
 export function wordGloss(
   term: string,
   pinyin: string,
   offline: (t: string) => OfflineGloss | null,
   dict: Dictionary | null,
+  lastResort?: LastResort,
 ): WordGloss | null {
   const g = offline(term);
-  if (g) return { short: shortVi(g.vi), full: g.vi, source: g.source };
-  if (!dict) return null;
-  const entries = dict.lookup(term);
-  if (!entries.length) return null;
-  const full = shortGloss(entries, pinyin, 3);
-  return full ? { short: shortVi(full), full, source: 'cvdict' } : null;
+  if (g && g.vi) return { short: shortVi(g.vi), full: g.vi, source: g.source };
+  const entries = dict ? dict.lookup(term) : [];
+  const full = entries.length ? shortGloss(entries, pinyin, 3) : '';
+  if (full) return { short: shortVi(full), full, source: 'cvdict' };
+  return lastResort?.(term) ?? null;
 }
 
 export interface LiteralPart {
@@ -53,8 +58,14 @@ export function literalParts(
   tokens: Token[],
   offline: (t: string) => OfflineGloss | null,
   dict: Dictionary | null,
+  lastResort?: LastResort,
 ): LiteralPart[] {
-  return tokens.filter((t) => t.word).map((token) => ({ token, gloss: wordGloss(token.text, token.pinyin, offline, dict) ?? splitGloss(token, offline, dict) }));
+  return tokens.filter((t) => t.word).map((token) => ({ token, gloss: glossOrGuess(token, offline, dict, lastResort) }));
+}
+
+/** Any word gets something: its meaning, or its characters' meanings, or its Hán Việt reading. */
+export function glossOrGuess(token: Token, offline: (t: string) => OfflineGloss | null, dict: Dictionary | null, lastResort?: LastResort): WordGloss | null {
+  return wordGloss(token.text, token.pinyin, offline, dict) ?? splitGloss(token, offline, dict) ?? lastResort?.(token.text) ?? null;
 }
 
 /** For a word no source knows, glue together the meanings of its characters. */
@@ -62,8 +73,8 @@ function splitGloss(token: Token, offline: (t: string) => OfflineGloss | null, d
   const chars = [...token.text];
   if (chars.length < 2) return null;
   const parts = chars.map((c, i) => wordGloss(c, token.syllables[i] ?? '', offline, dict)?.short ?? '?');
-  if (parts.every((p) => p === '?')) return null;
-  return { short: parts.join(' + '), full: parts.join(' + '), source: 'cvdict' };
+  if (parts.includes('?')) return null;
+  return { short: parts.join(' + '), full: `${parts.join(' + ')} (ghép nghĩa từng chữ, đoán)`, source: 'cvdict', guess: true };
 }
 
 /**
