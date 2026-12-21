@@ -1,32 +1,20 @@
-// Word lists shown as cards (construction vocabulary, everyday words): pinyin, Hán Việt, HSK level,
-// meaning, a real speaker's recording, stroke order and one-click saving to the notebook.
+// Word lists shown as cards (everyday words, sentence-building words): pinyin, Hán Việt, HSK level,
+// meaning, role and example sentence, a real speaker's recording, stroke order and saving to Sổ từ.
 import { useEffect, useMemo, useState } from 'react';
-import { CONSTRUCTION, type ConstructionGroup, type ConstructionWord } from '../data/construction';
+import { pinyin } from 'pinyin-pro';
+import type { WordEntry, WordGroup } from '../data/words';
 import { foldForSearch } from '../../shared/text';
 import { hanVietSync, loadHanViet } from '../lib/hanviet';
 import { AUDIO_CREDIT, speakWord } from '../lib/humanAudio';
 import { getHsk, hskLabel, loadHsk } from '../lib/hsk';
+import { speakMandarin } from '../lib/speech';
 import { saveWord } from '../lib/vocab';
 import { useApp } from '../state';
 import { StrokeDialog } from './StrokeDialog';
 
 const pinyinJoined = (py: string) => py.replace(/ /g, '');
 
-export function ConstructionPage() {
-  return (
-    <div className="page construction" data-testid="construction">
-      <h1>Từ vựng xây dựng</h1>
-      <WordGroups
-        groups={CONSTRUCTION}
-        intro="Chữ và từ thường gặp trên công trường, bản vẽ và biển báo."
-        searchLabel="Tìm từ xây dựng"
-        placeholder="Tìm: chữ Hán, pinyin hoặc nghĩa (vd. 钢, gangjin, cốt thép)"
-      />
-    </div>
-  );
-}
-
-export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { groups: ConstructionGroup[]; intro: string; searchLabel: string; placeholder: string }) {
+export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { groups: WordGroup[]; intro: string; searchLabel: string; placeholder: string }) {
   const { vocabByTerm, refreshVocab, toast } = useApp();
   const [q, setQ] = useState('');
   const [, setReady] = useState(0);
@@ -51,16 +39,28 @@ export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { g
       .filter((g) => g.words.length);
   }, [q, all]);
 
-  async function save(x: ConstructionWord) {
-    await saveWord({ term: x.zh, pinyin: pinyinJoined(x.py), meaning: { vi: x.vi, source: 'offline', addedAt: Date.now() }, example: null });
+  async function save(x: WordEntry) {
+    await saveWord({
+      term: x.zh,
+      pinyin: pinyinJoined(x.py),
+      meaning: { vi: x.vi, source: 'offline', addedAt: Date.now() },
+      example: x.example
+        ? { sentence: x.example.zh, bookId: 'nhap-mon', bookTitle: 'Nhập môn', chapterIndex: 0, chapterTitle: x.example.vi, paragraph: 0, addedAt: Date.now() }
+        : null,
+    });
     await refreshVocab();
     toast(`Đã lưu ${x.zh} vào Sổ từ`);
   }
 
-  async function speak(x: ConstructionWord) {
+  async function speak(x: WordEntry) {
     const r = await speakWord(x.zh, x.py);
     if (!r.ok) toast(r.messageVi);
     else if (r.voice === 'synthetic') toast('Chưa có bản ghi giọng người cho từ này: đang dùng giọng máy.');
+  }
+
+  async function sayExample(text: string) {
+    const r = await speakMandarin(text, false);
+    if (!r.ok) toast(r.messageVi);
   }
 
   const hsk = getHsk();
@@ -75,9 +75,9 @@ export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { g
         <section key={g.id} className="cx-group" data-testid={`cx-${g.id}`}>
           <h2>{g.titleVi}</h2>
           <p className="faint">{g.noteVi}</p>
-          <div className={`cx-grid${g.id === 'chars' ? ' chars' : ''}`}>
+          <div className="cx-grid">
             {g.words.map((x) => {
-              const hv = hanVietSync(x.zh, x.py.split(' '));
+              const hv = g.noHanViet ? null : hanVietSync(x.zh, x.py.split(' '));
               const level = hsk?.get(x.zh);
               const saved = vocabByTerm.has(x.zh);
               return (
@@ -91,10 +91,13 @@ export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { g
                   <div className="cx-py">{x.py}</div>
                   {hv && <div className="faint cx-hv">Hán Việt: {hv}</div>}
                   <div className="cx-vi">{x.vi}</div>
-                  {!!x.examples?.length && (
-                    <div className="faint cx-ex" lang="zh-CN">
-                      {x.examples.join(' · ')}
-                    </div>
+                  {x.roleVi && <div className="faint cx-role">{x.roleVi}</div>}
+                  {x.example && (
+                    <button className="cx-example" onClick={() => sayExample(x.example!.zh)} title="Nghe câu ví dụ (giọng máy)">
+                      <span className="faint cx-ex-py">{pinyin(x.example.zh.replace(/[^\p{Script=Han}]/gu, ''))}</span>
+                      <span lang="zh-CN">{x.example.zh}</span>
+                      <span className="faint">{x.example.vi}</span>
+                    </button>
                   )}
                   <div className="cx-actions">
                     <button className="btn small ghost" onClick={() => speak(x)} aria-label={`Nghe ${x.zh}`}>

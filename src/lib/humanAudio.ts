@@ -148,3 +148,13 @@ export async function playRecording(name: string): Promise<boolean> {
   if (!index?.words.has(name)) return false;
   return playSequence([`hsk/cmn-${name}.mp3`]);
 }
+
+/** Play syllable recordings by key ("ma1", "lv4"); false when one is missing or cannot play. */
+export async function playSyllables(keys: string[]): Promise<boolean> {
+  stopSpeaking();
+  const index = await loadAudioIndex();
+  if (!index) return false;
+  const found = keys.map((k) => syllableKeys(k).find((x) => index.syllables.has(x)));
+  if (!found.every(Boolean)) return false;
+  return playSequence(found.map((k) => `syllabs/cmn-${k}.mp3`));
+}
