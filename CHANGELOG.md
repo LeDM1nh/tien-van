@@ -94,6 +94,25 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   public-domain literature was found below HSK 6, so the beginner shelves stay empty; learners can upload
   their own texts, which get a level too.
 
+- **Real news at HSK 4–6, from Chinese Wikinews.** Three new shelves of real news reports from
+  维基新闻 (zh.wikinews.org), written by Wikinews contributors under Creative Commons Attribution (CC BY):
+  - 新闻标题 · Tiêu đề tin tức — 55 dated headlines (2006–2024) grouped by topic, **HSK 4**;
+  - 短新闻 · Tin ngắn dễ đọc — 27 short reports (2006–2024): holidays, weather forecasts, world population,
+    video games, Japanese trains…, **HSK 5**;
+  - 新闻 · Tin tức — 32 reports (2008–2025), the three newest HSK 6 reports in each of 12 topics.
+  Chosen by measuring the level of about 3,000 articles from the science, technology, health, culture,
+  economy, environment, weather, transport, education, sport, society and world categories: only about
+  1.5% of full reports are HSK 5 or easier, while many headlines are HSK 3–4, so the easiest shelf is
+  headlines. Reports about suicide or killings were left out. `scripts/build-news.ts` pins every article
+  to a revision, removes images, infoboxes, references and the source list, keeps the wording unchanged,
+  converts to simplified characters, and ends each report with a credit line (Wikinews, revision link,
+  licence, changes). Requested by Minh on 2026-12-21 (“use news or headlines instead of children's books,
+  we want the usage to be close to reality as possible”); an intermediate version with translated
+  children's picture books was dropped before it was committed.
+  *Why:* learners at HSK 3–5 had nothing real to read in the library; news is the everyday written
+  Chinese they will meet (numbers, dates, institutions, 据…报道, 表示, 预计), and headlines teach the
+  compressed headline style that textbooks skip.
+
 ### Changed
 
 - The chapter review now has four answers (Quên / Khó / Nhớ / Dễ) instead of “Ôn lại / Đã nhớ”, and

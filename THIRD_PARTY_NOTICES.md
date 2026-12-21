@@ -57,6 +57,18 @@ GITenberg mirrors on GitHub (commits in `shared/classics.ts`). `scripts/build-li
 Project Gutenberg header, footer and licence, removes the explanatory notes (注释) that a later edition
 appended to the Lu Xun stories (they are not the author's text), and converts to simplified characters.
 
+### News (`public/data/classics/news-*.json.gz`)
+
+Real news reports from Chinese Wikinews (维基新闻, https://zh.wikinews.org), written by Wikinews
+contributors. Wikinews text is licensed under Creative Commons Attribution: CC BY 2.5
+(https://creativecommons.org/licenses/by/2.5/) for older articles and CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/) for later ones. Each article is pinned to a revision in
+`shared/classics.ts`; its page history lists the authors. Changes made by `scripts/build-news.ts`: images,
+infoboxes, references and the source list were removed, wiki markup was turned into plain paragraphs,
+and the text was converted to simplified characters. The wording itself was not changed. Every article
+in the app ends with a credit line naming Wikinews, the revision link, the licence and these changes.
+Wikinews® is a trademark of the Wikimedia Foundation; Tiên Văn is not affiliated with or endorsed by it.
+
 ### Word classes (`public/data/pos/jieba-pos.txt.gz`)
 
 Built by `scripts/build-pos.ts` from `jieba/dict.txt` in jieba (https://github.com/fxsjy/jieba,

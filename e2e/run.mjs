@@ -400,12 +400,15 @@ await check('Classic library: open 西游记 on demand, dictionary phrases, mean
   await page.waitForSelector('[data-testid=reader] .tok.w');
 });
 
-await check('Library grouped by HSK level: real works only, easiest shelf first, level shown after opening', async () => {
+await check('Library grouped by HSK level: real works and real news only, easiest shelf first, level shown after opening', async () => {
   await page.getByRole('button', { name: 'Giá sách', exact: true }).click();
   await page.getByTestId('band-intermediate').waitFor();
   const bands = await page.locator('[data-testid=library] .level-band h3').allInnerTexts();
-  assert(bands[0].startsWith('Trung cấp') && bands[bands.length - 1].startsWith('Văn cổ'), `bands: ${bands.join(' | ')}`);
-  const first = page.getByTestId('band-intermediate').locator('[data-testid=classic]').first();
+  assert(bands[0].startsWith('Sơ cấp') && bands[bands.length - 1].startsWith('Văn cổ'), `bands: ${bands.join(' | ')}`);
+  const headlines = await page.getByTestId('band-elementary').innerText();
+  assert(headlines.includes('Tiêu đề tin tức') && headlines.includes('Wikinews') && headlines.includes('HSK 4'), 'news headlines not on the HSK 3–4 shelf');
+  assert((await page.getByTestId('band-intermediate').innerText()).includes('Tin ngắn dễ đọc'), 'easy news not on the HSK 5–6 shelf');
+  const first = page.getByTestId('band-intermediate').locator('[data-testid=classic]').filter({ hasText: 'Úc Đạt Phu' });
   assert((await first.innerText()).includes('Úc Đạt Phu') && (await first.innerText()).includes('HSK 6'), 'Yu Dafu not on the HSK 5–6 shelf');
   assert((await page.getByTestId('band-advanced').innerText()).includes('Lỗ Tấn'), 'Lu Xun not in the advanced band');
   await first.getByRole('button', { name: 'Mở truyện' }).click();

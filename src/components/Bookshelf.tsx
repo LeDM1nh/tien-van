@@ -4,7 +4,7 @@ import { ImportError, importFile, importPasted } from '../lib/importers';
 import { LIBRARY, classicBookId, installClassic } from '../lib/classics';
 import { LEVEL_BANDS, difficultyLabel } from '../lib/difficulty';
 
-const UNIT = { classic: 'hồi', modern: 'phần' } as const;
+const UNIT = { classic: 'hồi', modern: 'phần', news: 'bài' } as const;
 import { CVDICT_CREDIT } from '../lib/cvdict';
 import { addImportedBook, installSample } from '../lib/library';
 import { simplifyIfTraditional } from '../lib/importers/script';
@@ -305,7 +305,7 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
                             </span>
                             {c.authorVi}
                             {` (${c.authorZh})`}
-                            {c.year ? ` · ${c.year}` : ''} · {c.chapterCount} {UNIT[c.kind ?? 'classic']}
+                            {c.year ? ` · ${c.year}` : ''} · {c.chapterCount} {'format' in c && c.format === 'headlines' ? 'chủ đề' : UNIT[c.kind ?? 'classic']}
                           </span>
                         </div>
                         <div className="faint">{c.blurbVi}</div>
@@ -328,9 +328,10 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
             );
           })}
           <p className="faint">
-            Toàn bộ là tác phẩm thật, thuộc phạm vi công cộng (public domain), lấy từ Project Gutenberg và đã chuyển sang chữ giản thể; phần chú thích do
-            nhà xuất bản đời sau thêm vào đã được bỏ. Văn học thật hầu như không có tác phẩm dưới HSK 6, nên chưa có kệ cho người mới bắt đầu: hãy tải
-            truyện của bạn lên, Tiên Văn sẽ ước tính cấp độ.
+            Toàn bộ là văn bản thật, không viết lại hay giản lược. Tin tức lấy từ Wikinews tiếng Trung (giấy phép CC BY, ghi nguồn cuối mỗi bài);
+            truyện và tiểu thuyết thuộc phạm vi công cộng (public domain), lấy từ Project Gutenberg. Tất cả đã chuyển sang chữ giản thể; ảnh, chú
+            thích của người biên tập đời sau và danh sách nguồn đã được bỏ. Văn bản thật dưới HSK 4 rất hiếm: hãy tải truyện của bạn lên, Tiên Văn
+            sẽ ước tính cấp độ.
           </p>
         </section>
       )}
@@ -385,7 +386,7 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
         <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noreferrer">
           github.com/ph0ngp/CVDICT
         </a>
-        ) · truyện kinh điển từ bản điện tử công cộng của Project Gutenberg · âm Hán Việt từ hanviet-pinyin-words · pinyin từ pinyin-pro · cấp HSK từ Complete HSK Vocabulary · lịch ôn FSRS từ ts-fsrs. Chi tiết trong THIRD_PARTY_NOTICES.md.
+        ) · truyện kinh điển từ bản điện tử công cộng của Project Gutenberg · tin tức từ Wikinews tiếng Trung (CC BY) · âm Hán Việt từ hanviet-pinyin-words · pinyin từ pinyin-pro · cấp HSK từ Complete HSK Vocabulary · lịch ôn FSRS từ ts-fsrs. Chi tiết trong THIRD_PARTY_NOTICES.md.
       </footer>
     </div>
   );
