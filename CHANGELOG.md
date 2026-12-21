@@ -57,6 +57,11 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   internet and adds nothing to the download. Minh chose this option on 2026-12-21.
   *Why:* knowing stroke order helps remember and recognise characters and is a staple of Pleco and
   Skritter; Tiên Văn had nothing for writing.
+- **“I know the rest of this page”.** Below each page: “Tôi biết hết các từ mới còn lại trên trang (N)”.
+  It asks for confirmation, marks only words that are still new (saved words stay “learning”), and
+  offers **Hoàn tác** right after.
+  *Why:* LingQ's most-used habit: after reading a page, every word you did not need to look up becomes
+  known, so the known-word count and the chapter percentages stay accurate without clicking word by word.
 - **Anki export.** “Xuất Anki” in Sổ từ writes a tab-separated file that Anki imports directly
   (File → Import): Hanzi, Pinyin, Meaning, the example sentence with the word in bold, the same
   sentence with the word blanked, and tags per book.
