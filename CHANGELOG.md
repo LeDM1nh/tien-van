@@ -153,3 +153,13 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   this project supports Node 20.12+.
 - `public/data/hsk/hsk30.txt.gz` from Complete HSK Vocabulary (MIT), credited in
   THIRD_PARTY_NOTICES.md and in the bookshelf footer.
+
+### Fixed
+
+- **Hán Việt readings cut short when a syllable has two readings.** The Hán Việt data marks alternative
+  readings of one syllable with “|” (施工 → “thi | thí công”), but the app treated “|” as separating
+  whole-word readings and kept only “thi”. Now every syllable keeps its first reading (施工 thi công,
+  监理 giám lý, 尺寸 thước thốn). This affected the word card in the reader too. A test checks that every
+  construction word gets one Hán Việt syllable per character.
+  *Why:* a half reading is misleading; Hán Việt is how Vietnamese learners connect a new word to one they
+  already know.

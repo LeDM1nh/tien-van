@@ -21,4 +21,12 @@ describe('construction vocabulary', () => {
     expect(new Set(words).size).toBe(words.length);
     for (const x of all) for (const e of x.examples ?? []) expect(words, `${x.zh} → ${e}`).toContain(e);
   });
+
+  it('has a full Hán Việt reading for every word (one syllable per character)', async () => {
+    const { hanVietSync, loadHanViet } = await import('../src/lib/hanviet');
+    await loadHanViet();
+    for (const x of all) expect(hanVietSync(x.zh, x.py.split(' '))?.split(' '), x.zh).toHaveLength([...x.zh].length);
+    expect(hanVietSync('施工', ['shī', 'gōng'])).toBe('thi công');
+    expect(hanVietSync('判断', ['pàn', 'duàn'])).toBe('phán đoạn');
+  });
 });
