@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bookshelf } from './components/Bookshelf';
+import { ConstructionPage } from './components/ConstructionPage';
 import { GlossaryPage } from './components/GlossaryPage';
 import { Notebook } from './components/Notebook';
 import { Reader } from './components/Reader';
@@ -7,7 +8,7 @@ import { installSample } from './lib/library';
 import { dueCount } from './lib/vocab';
 import { AppProvider, useApp } from './state';
 
-type View = { name: 'shelf' } | { name: 'reader'; bookId: string; chapter?: number; nonce: number } | { name: 'notebook' } | { name: 'glossary'; bookId: string };
+type View = { name: 'shelf' } | { name: 'reader'; bookId: string; chapter?: number; nonce: number } | { name: 'notebook' } | { name: 'construction' } | { name: 'glossary'; bookId: string };
 
 function Shell() {
   const { status, vocab } = useApp();
@@ -33,7 +34,7 @@ function Shell() {
           <span className="seal" aria-hidden="true">
             仙
           </span>
-          Tiên Văn
+          <span className="brand-name">Tiên Văn</span>
         </button>
         <span className="faint" title={status.model ?? ''}>
           <span className={`status-dot${status.configured ? ' on' : ''}`} aria-hidden="true" />
@@ -50,6 +51,9 @@ function Shell() {
                 {due}
               </span>
             )}
+          </button>
+          <button aria-current={view?.name === 'construction' ? 'page' : undefined} onClick={() => setView({ name: 'construction' })}>
+            Xây dựng
           </button>
         </nav>
       </header>
@@ -70,6 +74,7 @@ function Shell() {
           />
         )}
         {view?.name === 'notebook' && <Notebook />}
+        {view?.name === 'construction' && <ConstructionPage />}
         {view?.name === 'glossary' && <GlossaryPage bookId={view.bookId} onRead={() => open(view.bookId)} />}
       </main>
     </>

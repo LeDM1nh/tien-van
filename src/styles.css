@@ -707,6 +707,10 @@ table.gloss td.zh {
   }
   .nav button {
     padding: 4px 10px;
+    white-space: nowrap;
+  }
+  .topbar .brand-name {
+    display: none;
   }
   .page {
     padding: 16px 14px 70px;
@@ -1231,4 +1235,61 @@ table.gloss td.zh {
 }
 .level-band > .faint {
   margin: 0 0 8px;
+}
+
+/* Từ vựng xây dựng */
+.construction .search {
+  margin: 4px 0 8px;
+}
+.cx-group h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 24px 0 2px;
+}
+.cx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.cx-grid.chars {
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+}
+.cx-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cx-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cx-zh {
+  font-size: 26px;
+  line-height: 1.2;
+}
+.cx-py {
+  color: var(--jade);
+}
+.cx-hv,
+.cx-ex {
+  font-size: 13px;
+}
+.cx-vi {
+  margin: 2px 0;
+}
+.cx-actions .btn {
+  white-space: nowrap;
+}
+.cx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 6px;
 }

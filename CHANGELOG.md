@@ -113,6 +113,21 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   Chinese they will meet (numbers, dates, institutions, 据…报道, 表示, 预计), and headlines teach the
   compressed headline style that textbooks skip.
 
+- **Từ vựng xây dựng (construction vocabulary), a new “Xây dựng” tab in the top menu.** 30 common
+  single characters of the building trade (建 筑 施 工 土 石 砂 泥 钢 砖 墙 梁 柱 板 基 桩 …), each with the
+  words on the page that use it, plus 72 words in five groups: site and safety (工地, 安全帽, 验收…),
+  materials (水泥, 混凝土, 钢筋…), structure and work (地基, 模板, 浇筑, 砌墙…), machines and tools (塔吊,
+  挖掘机, 脚手架, 卷尺…), and people, drawings and units (监理, 图纸, 立方米…). Every entry shows pinyin,
+  Hán Việt, its HSK level and a Vietnamese meaning, and has buttons to listen, see the stroke order and
+  save it to Sổ từ (so it joins the FSRS reviews). Search works on characters, pinyin without tones or
+  the Vietnamese meaning. The list and meanings were written for Tiên Văn (`src/data/construction.ts`);
+  a unit test checks every reading against pinyin-pro, with the neutral tones and 卷尺 juǎnchǐ, where
+  pinyin-pro is wrong, noted. On narrow screens the app name in the top bar is hidden so the three menu
+  buttons fit. Requested by Minh on 2026-12-22.
+  *Why:* many Vietnamese learners use Chinese at work on construction sites with Chinese contractors;
+  this vocabulary is rare in textbooks and HSK lists (钢 and 砖 are HSK 7–9; 钢筋, 脚手架, 模板 are not in
+  HSK at all), and knowing the core characters lets them guess new compounds.
+
 ### Changed
 
 - The chapter review now has four answers (Quên / Khó / Nhớ / Dễ) instead of “Ôn lại / Đã nhớ”, and
