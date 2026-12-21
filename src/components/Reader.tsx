@@ -24,6 +24,8 @@ import { dictEntriesFor, glossOrGuess, phrasesAround, shortVi, type LastResort }
 import { detectNames } from '../lib/names';
 import { BASIC_POS, getPos, loadPos, type PosTable } from '../lib/pos';
 import { analyzeStructure } from '../lib/structure';
+import { getHsk, hskLabel, loadHsk, type HskTable } from '../lib/hsk';
+import { chapterStats, wordStatus, type ChapterStats } from '../lib/progress';
 import { machineTranslationState, prepareTranslator, translateZhVi } from '../lib/translate';
 import { segmentParagraph, type ForcedSpan, type Token } from '../lib/segment';
 import { speakMandarin } from '../lib/speech';
@@ -90,7 +92,7 @@ function clipSentence(sent: SentenceSpan, focusStart: number, focusEnd: number):
 }
 
 export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
-  const { status, vocabByTerm, refreshVocab, toast } = useApp();
+  const { status, vocabByTerm, refreshVocab, toast, known, setKnown } = useApp();
   const [book, setBook] = useState<BookMeta | null>(null);
   const [chapterIdx, setChapterIdx] = useState<number | null>(null);
   const [chapter, setChapter] = useState<ChapterRecord | null>(null);
@@ -110,6 +112,20 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   const [showVi, setShowVi] = useState(() => localStorage.getItem('tv-show-vi') === '1');
   const [showTr, setShowTr] = useState(() => localStorage.getItem('tv-show-tr') === '1');
   const [pos, setPos] = useState<PosTable | null>(() => getPos());
+  // Display options (saved per browser): pinyin for all words / only words not yet known / none,
+  // tone colours, and LingQ-style colouring of new and learning words.
+  const [pyMode, setPyMode] = useState<'all' | 'unknown' | 'none'>(() => (localStorage.getItem('tv-py-mode') as 'all' | 'unknown' | 'none') || 'all');
+  const [toneColors, setToneColors] = useState(() => localStorage.getItem('tv-tones') === '1');
+  const [markStatus, setMarkStatus] = useState(() => localStorage.getItem('tv-mark-status') === '1');
+  const [hsk, setHsk] = useState<HskTable | null>(() => getHsk());
+  const [stats, setStats] = useState<ChapterStats | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadHsk().then((h) => alive && h && setHsk(h));
+    return () => {
+      alive = false;
+    };
+  }, []);
   useEffect(() => {
     if (showTr && !pos) loadPos().then((p) => p && setPos(p));
   }, [showTr, pos]);
@@ -269,6 +285,24 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
     },
     [glossFor, dict, lastResort],
   );
+
+  // Names and glossary terms are not vocabulary to learn, so they get no status.
+  const statusSources = useMemo(() => ({ known, vocab: vocabByTerm }), [known, vocabByTerm]);
+  const isNameLike = useCallback((term: string) => names.has(term) || glossaryMap.has(term), [names, glossaryMap]);
+  const statusFor = useCallback((t: Token) => (isNameLike(t.text) ? undefined : wordStatus(t.text, statusSources)), [isNameLike, statusSources]);
+  const needStatus = pyMode === 'unknown' || markStatus;
+
+  // Chapter statistics (share of known words, new words by HSK level), computed after the page renders.
+  useEffect(() => {
+    if (!chapter || isSample) {
+      setStats(null);
+      return;
+    }
+    const id = window.setTimeout(() => {
+      setStats(chapterStats(chapter.paragraphs.map((_, i) => tokensFor(i)), statusSources, { skip: isNameLike, hsk }));
+    }, 150);
+    return () => window.clearTimeout(id);
+  }, [chapter, isSample, tokensFor, statusSources, isNameLike, hsk]);
 
   // ---------- restore scroll position & track progress ----------
   useLayoutEffect(() => {
@@ -711,6 +745,53 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           Ôn tập chương
         </button>
         <span className="row" style={{ marginLeft: 'auto' }}>
+          <details className="menu">
+            <summary className="btn small" data-testid="display-menu">
+              Hiển thị
+            </summary>
+            <div className="menu-body">
+              <label className="field">
+                Pinyin
+                <select
+                  value={pyMode}
+                  data-testid="py-mode"
+                  onChange={(e) => {
+                    const v = e.target.value as typeof pyMode;
+                    setPyMode(v);
+                    localStorage.setItem('tv-py-mode', v);
+                  }}
+                >
+                  <option value="all">Hiện cho mọi từ</option>
+                  <option value="unknown">Chỉ hiện cho từ chưa biết</option>
+                  <option value="none">Ẩn (bấm vào từ để xem)</option>
+                </select>
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={toneColors}
+                  data-testid="tone-colors"
+                  onChange={(e) => {
+                    setToneColors(e.target.checked);
+                    localStorage.setItem('tv-tones', e.target.checked ? '1' : '0');
+                  }}
+                />
+                Tô màu thanh điệu (1 đỏ · 2 cam · 3 xanh lá · 4 xanh dương · nhẹ xám)
+              </label>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={markStatus}
+                  data-testid="mark-status"
+                  onChange={(e) => {
+                    setMarkStatus(e.target.checked);
+                    localStorage.setItem('tv-mark-status', e.target.checked ? '1' : '0');
+                  }}
+                />
+                Đánh dấu từ mới (gạch xanh) và từ đang học (nền vàng)
+              </label>
+            </div>
+          </details>
           <button
             className="btn small"
             aria-pressed={showTr}
@@ -779,6 +860,45 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
         <h2 className="chapter-title" lang="zh-CN">
           {chapter.title}
         </h2>
+        {!isSample && !stats && (
+          // Same height as the summary below, so the text does not jump when the numbers arrive.
+          <div className="chapter-stats faint">Đang tính mức độ hiểu chương…</div>
+        )}
+        {stats && stats.words > 0 && (
+          <details className="chapter-stats" data-testid="chapter-stats">
+            <summary>
+              Bạn đã biết <b>{stats.knownPct}%</b> số từ của chương · {stats.newUnique} từ mới
+              {stats.learningWords > 0 && <> · {stats.learningWords} lượt từ đang học</>}
+            </summary>
+            <div className="stats-body">
+              <div className="meter" aria-hidden="true">
+                <span className="m-known" style={{ width: `${(stats.knownWords / stats.words) * 100}%` }} />
+                <span className="m-learning" style={{ width: `${(stats.learningWords / stats.words) * 100}%` }} />
+              </div>
+              <div className="faint">
+                Từ mới theo cấp HSK:{' '}
+                {[1, 2, 3, 4, 5, 6, 7, 0]
+                  .filter((lv) => stats.newByLevel[lv])
+                  .map((lv) => `${lv ? hskLabel(lv as 1) : 'ngoài HSK'}: ${stats.newByLevel[lv]}`)
+                  .join(' · ') || 'không có'}
+              </div>
+              {stats.topNew.length > 0 && (
+                <>
+                  <div className="faint">Từ mới gặp nhiều nhất (nên xem trước khi đọc):</div>
+                  <div className="top-new" lang="zh-CN">
+                    {stats.topNew.map((w) => (
+                      <span key={w.term} className="chip" title={`${w.count} lần${w.level ? ` · ${hskLabel(w.level)}` : ''}`}>
+                        {w.term}
+                        <small>×{w.count}</small>
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+              <div className="faint">Muốn con số chính xác hơn? Trong Sổ từ, đánh dấu các cấp HSK bạn đã học là “đã biết”.</div>
+            </div>
+          </details>
+        )}
         {pages.length > 1 && (
           <div className="faint">
             Trang {page + 1}/{pages.length}
@@ -786,6 +906,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
         )}
         <div
           ref={container}
+          className={`reader-body py-${pyMode}${markStatus ? ' mark-status' : ''}${toneColors ? ' tones' : ''}`}
           data-testid="reader"
           onPointerOver={(e) => {
             if (e.pointerType !== 'mouse' || dragging.current?.moved) return;
@@ -867,7 +988,13 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
         >
           {pageParas.map((p) => (
             <div key={p}>
-              <Paragraph index={p} tokens={tokensFor(p)} viFor={showVi ? viFor : undefined} focusStart={focus ? (focus.p === p ? focus.s : -1) : p === pageParas[0] ? firstWordStart(p) : -1} />
+              <Paragraph
+                index={p}
+                tokens={tokensFor(p)}
+                viFor={showVi ? viFor : undefined}
+                statusFor={needStatus ? statusFor : undefined}
+                toneColors={toneColors}
+                focusStart={focus ? (focus.p === p ? focus.s : -1) : p === pageParas[0] ? firstWordStart(p) : -1} />
               {showTr && (
                 <ParagraphTranslation
                   text={chapter.paragraphs[p]}
@@ -931,6 +1058,17 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           saved={vocabByTerm.has(cardTok.text)}
           inGlossary={glossaryMap.has(cardTok.text)}
           focusOnOpen={card.kb}
+          hsk={hsk?.get(cardTok.text)}
+          status={isNameLike(cardTok.text) ? undefined : wordStatus(cardTok.text, statusSources)}
+          onToggleKnown={
+            isNameLike(cardTok.text)
+              ? undefined
+              : () => {
+                  const nowKnown = !known.has(cardTok.text);
+                  setKnown([cardTok.text], nowKnown);
+                  toast(nowKnown ? `Đã đánh dấu “${cardTok.text}” là từ đã biết` : `Đã bỏ đánh dấu “${cardTok.text}”`);
+                }
+          }
           onPin={() => setCard((c) => (c ? { ...c, pinned: true } : c))}
           onClose={() => closeCard(card.kb)}
           onSave={(meaning) => {

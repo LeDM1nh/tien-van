@@ -6,7 +6,10 @@ import { CLASSICS, classicBookId, installClassic } from '../lib/classics';
 import { CVDICT_CREDIT } from '../lib/cvdict';
 import { addImportedBook, installSample } from '../lib/library';
 import { SAMPLE_BOOK_ID } from '../sample/sample';
+import { exportBackup, importBackup } from '../lib/backup';
+import { getKnownWords } from '../lib/db';
 import { useApp } from '../state';
+import { download } from '../lib/download';
 
 interface Props {
   onOpen: (bookId: string, chapter?: number) => void;
@@ -14,7 +17,8 @@ interface Props {
 }
 
 export function Bookshelf({ onOpen, onGlossary }: Props) {
-  const { toast } = useApp();
+  const { toast, refreshVocab, replaceKnown } = useApp();
+  const restoreInput = useRef<HTMLInputElement>(null);
   const [books, setBooks] = useState<BookMeta[] | null>(null);
   const [error, setError] = useState<{ message: string; recovery: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -273,12 +277,57 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
         </section>
       )}
 
+      <section className="backup" data-testid="backup">
+        <h2>Sao lưu dữ liệu</h2>
+        <p className="faint">
+          Truyện, sổ từ, lịch ôn và thuật ngữ chỉ lưu trong trình duyệt này. Trình duyệt có thể xóa chúng (chế độ ẩn danh, xóa dữ liệu trang, đổi máy).
+          Hãy tải tệp sao lưu định kỳ; khôi phục sẽ gộp vào dữ liệu hiện có.
+        </p>
+        <div className="row">
+          <button
+            className="btn"
+            data-testid="backup-export"
+            onClick={async () => {
+              const data = await exportBackup();
+              download(`tien-van-sao-luu-${data.exportedAt.slice(0, 10)}.json`, JSON.stringify(data), 'application/json');
+              toast('Đã tải tệp sao lưu');
+            }}
+          >
+            Tải tệp sao lưu
+          </button>
+          <button className="btn" onClick={() => restoreInput.current?.click()}>
+            Khôi phục từ tệp…
+          </button>
+          <input
+            ref={restoreInput}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            data-testid="backup-import"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (!f) return;
+              try {
+                const r = await importBackup(await f.text());
+                await refreshVocab();
+                await replaceKnown(await getKnownWords());
+                await refresh();
+                toast(`Đã khôi phục ${r.books} truyện, ${r.vocab} từ, ${r.glossary} thuật ngữ`);
+              } catch (err) {
+                toast(`${err instanceof Error ? err.message : 'Không khôi phục được.'} Hãy chọn tệp .json đã tải bằng “Tải tệp sao lưu”.`);
+              }
+            }}
+          />
+        </div>
+      </section>
+
       <footer className="credits faint">
         Nguồn dữ liệu: từ điển {CVDICT_CREDIT} (
         <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noreferrer">
           github.com/ph0ngp/CVDICT
         </a>
-        ) · truyện kinh điển từ bản điện tử công cộng của Project Gutenberg · âm Hán Việt từ hanviet-pinyin-words · pinyin từ pinyin-pro. Chi tiết trong THIRD_PARTY_NOTICES.md.
+        ) · truyện kinh điển từ bản điện tử công cộng của Project Gutenberg · âm Hán Việt từ hanviet-pinyin-words · pinyin từ pinyin-pro · cấp HSK từ Complete HSK Vocabulary · lịch ôn FSRS từ ts-fsrs. Chi tiết trong THIRD_PARTY_NOTICES.md.
       </footer>
     </div>
   );

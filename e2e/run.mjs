@@ -237,7 +237,7 @@ await check('Save a word from the reader, find it after reload, export CSV, revi
   assert((await review.locator('mark').innerText()) === '修炼', 'term not marked in its sentence');
   await review.getByRole('button', { name: 'Hiện nghĩa' }).click();
   assert((await review.innerText()).includes('tu luyện'), 'gloss not revealed');
-  await review.getByRole('button', { name: 'Đã nhớ' }).click();
+  await review.getByTestId('grade-3').click();
   await review.getByText('Xong lượt ôn').waitFor();
   await review.getByRole('button', { name: 'Đóng' }).click();
 });
@@ -431,8 +431,65 @@ await check('Names and unknown words: Hán Việt names, per-character help, nev
   await page.getByTestId('toggle-vi').click();
 });
 
-await check('Invalid file is explained in Vietnamese and nothing is lost', async () => {
+await check('Learning tools: HSK level, known words, pinyin only for unknown words, tone colours, chapter statistics', async () => {
   await page.getByRole('button', { name: '← Giá sách' }).click();
+  const b = page.locator('[data-testid=book]').filter({ has: page.getByRole('heading', { name: 'story-utf8', exact: true }) });
+  await b.getByRole('button', { name: /Bắt đầu đọc|Đọc tiếp/ }).click();
+  await page.selectOption('select[aria-label="Chọn chương"]', '0');
+  await page.waitForSelector('[data-testid=chapter-stats]');
+  assert(/Bạn đã biết \d+%/.test(await page.getByTestId('chapter-stats').innerText()), 'no known-word share');
+  await tok('他').click();
+  const card = page.locator('[data-testid=hover-card]');
+  await card.waitFor();
+  assert((await card.getByTestId('hsk-badge').innerText()) === 'HSK 1', 'HSK badge missing');
+  await card.getByTestId('toggle-known').click();
+  await card.getByText('đã biết', { exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await tok('长老').click(); // save a new word for the daily review below
+  await card.getByRole('button', { name: 'Lưu từ' }).click();
+  await page.keyboard.press('Escape');
+  await page.mouse.move(5, 5);
+  await page.getByTestId('display-menu').click();
+  await page.getByTestId('py-mode').selectOption('unknown');
+  const vis = async (text) => tok(text).locator('.py').evaluate((e) => getComputedStyle(e).visibility);
+  assert((await vis('他')) === 'hidden', 'pinyin still shown for a known word');
+  assert((await vis('长老')) === 'visible', 'pinyin hidden for an unknown word');
+  await page.getByTestId('tone-colors').check();
+  assert((await tok('长老').locator('.py .tone3').count()) === 2, 'tone colours missing');
+  await page.getByTestId('tone-colors').uncheck();
+  await page.getByTestId('py-mode').selectOption('all');
+  await page.getByTestId('display-menu').click();
+});
+
+await check('Notebook: daily FSRS review, Anki export, backup and restore', async () => {
+  await page.getByRole('button', { name: 'Sổ từ' }).click();
+  await page.getByTestId('known-words').getByText(/Từ đã biết \(\d+\)/).waitFor();
+  const n = Number((await page.getByTestId('start-daily-review').innerText()).match(/\((\d+)\)/)[1]);
+  assert(n >= 1, 'nothing to review');
+  await page.getByTestId('start-daily-review').click();
+  const review = page.locator('[data-testid=review]');
+  await review.waitFor();
+  for (let i = 0; i < n; i++) {
+    await review.getByRole('button', { name: 'Hiện nghĩa' }).click();
+    assert(/\d+ (phút|giờ|ngày)/.test(await review.getByTestId('grade-3').innerText()), 'no next-interval preview');
+    await review.getByTestId('grade-3').click();
+  }
+  await review.getByText('Xong lượt ôn').waitFor();
+  await review.getByRole('button', { name: 'Đóng' }).click();
+  await page.locator('[data-testid=vocab-entry]', { hasText: 'ôn sau' }).first().waitFor({ timeout: 5000 });
+  const [anki] = await Promise.all([page.waitForEvent('download'), page.getByTestId('export-anki').click()]);
+  const tsv = readFileSync(await anki.path(), 'utf8');
+  assert(tsv.startsWith('#separator:tab') && tsv.includes('修炼\t'), `anki: ${tsv.slice(0, 200)}`);
+  await page.getByRole('button', { name: 'Giá sách' }).click();
+  const [bk] = await Promise.all([page.waitForEvent('download'), page.getByTestId('backup-export').click()]);
+  const file = await bk.path();
+  assert(JSON.parse(readFileSync(file, 'utf8')).format === 'tien-van-backup', 'bad backup file');
+  await page.getByTestId('backup-import').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: readFileSync(file) });
+  await page.getByText(/Đã khôi phục \d+ truyện/).waitFor();
+});
+
+await check('Invalid file is explained in Vietnamese and nothing is lost', async () => {
+  await page.getByRole('button', { name: 'Giá sách', exact: true }).click();
   await page.locator('[data-testid=book]').first().waitFor();
   const before = await page.locator('[data-testid=book]').count();
   await page.getByTestId('file-input').setInputFiles(fixture('invalid.txt'));

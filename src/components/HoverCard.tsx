@@ -5,6 +5,8 @@ import type { DictEntry } from '../lib/cvdict';
 import { KIND_LABEL, SOURCE_LABEL, type OfflineGloss } from '../lib/gloss';
 import { shortVi } from '../lib/literal';
 import { hanViet, titleCase } from '../lib/hanviet';
+import { hskLabel, type HskLevel } from '../lib/hsk';
+import type { WordStatus } from '../lib/progress';
 
 export interface Contextual {
   status: 'loading' | 'done' | 'error';
@@ -33,6 +35,10 @@ interface Props {
   saved: boolean;
   inGlossary: boolean;
   focusOnOpen: boolean;
+  /** HSK 3.0 level of the word, if it is on the syllabus. */
+  hsk?: HskLevel;
+  status?: WordStatus;
+  onToggleKnown?: () => void;
   onPin: () => void;
   onClose: () => void;
   onSave: (meaning: string) => void;
@@ -126,7 +132,15 @@ export function HoverCard(props: Props) {
       <div className="term" lang="zh-CN">
         {term}
       </div>
-      <div className="pinyin">{shownPinyin}</div>
+      <div className="pinyin">
+        {shownPinyin}
+        {props.hsk && (
+          <span className="hsk-badge" data-testid="hsk-badge" title="Cấp độ trong đề cương HSK 3.0">
+            {hskLabel(props.hsk)}
+          </span>
+        )}
+        {props.status && props.status !== 'new' && <span className={`status-badge st-${props.status}`}>{props.status === 'known' ? 'đã biết' : 'đang học'}</span>}
+      </div>
       {hv && <div className="hv">Hán Việt: {hv}</div>}
 
       {offline && offline.vi && (
@@ -269,6 +283,11 @@ export function HoverCard(props: Props) {
         <button className="btn small" onClick={props.onSpeak} aria-label="Nghe phát âm">
           Nghe
         </button>
+        {props.onToggleKnown && (
+          <button className="btn small" onClick={props.onToggleKnown} aria-pressed={props.status === 'known'} data-testid="toggle-known" title="Từ đã biết sẽ không hiện pinyin (nếu bật chế độ đó) và được tính vào phần trăm hiểu chương">
+            {props.status === 'known' ? 'Đã biết ✓' : 'Đã biết'}
+          </button>
+        )}
         {!glossForm && (
           <button
             className="btn small ghost"

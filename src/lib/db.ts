@@ -1,6 +1,7 @@
 // Local storage in IndexedDB. Books, vocabulary and glossary never leave the device.
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { ForcedSpan } from './segment';
+import type { SrsCard } from './srs';
 
 export interface BookMeta {
   id: string;
@@ -45,6 +46,8 @@ export interface VocabEntry {
   createdAt: number;
   updatedAt: number;
   review: { remembered: boolean; lastReviewed: number; again: number } | null;
+  /** Spaced-repetition schedule (FSRS); absent until the word is first reviewed. */
+  srs?: SrsCard | null;
 }
 
 export interface GlossaryEntry {
@@ -165,6 +168,15 @@ export async function getMeta<T>(key: string): Promise<T | undefined> {
 }
 export async function setMeta(key: string, value: unknown): Promise<void> {
   await (await db()).put('meta', { key, value });
+}
+
+// ---------- known words ----------
+const KNOWN_KEY = 'knownWords';
+export async function getKnownWords(): Promise<string[]> {
+  return (await getMeta<string[]>(KNOWN_KEY)) ?? [];
+}
+export async function setKnownWords(words: Iterable<string>): Promise<void> {
+  await setMeta(KNOWN_KEY, [...new Set(words)]);
 }
 
 // ---------- AI cache & refinements ----------

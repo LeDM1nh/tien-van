@@ -1,6 +1,7 @@
 // Vocabulary notebook: merging, search, CSV export and chapter review selection.
 import { foldForSearch } from '../../shared/text';
 import { chapterLookups, db, type VocabEntry, type VocabExample, type VocabMeaning } from './db';
+import { isDue, rate, type Grade4, type SrsCard } from './srs';
 
 export function vocabId(term: string, pinyin: string): string {
   return `${term}|${foldForSearch(pinyin)}`;
@@ -55,15 +56,34 @@ export async function deleteVocab(id: string): Promise<void> {
   await (await db()).delete('vocab', id);
 }
 
-export async function setReview(id: string, remembered: boolean): Promise<void> {
+/** Record a review answer: updates the FSRS schedule and the simple remembered flag. */
+export async function rateWord(id: string, grade: Grade4, now = Date.now()): Promise<VocabEntry | undefined> {
   const d = await db();
   const tx = d.transaction('vocab', 'readwrite');
   const e = await tx.store.get(id);
   if (e) {
-    e.review = { remembered, lastReviewed: Date.now(), again: (e.review?.again ?? 0) + (remembered ? 0 : 1) };
+    const remembered = grade > 1;
+    e.review = { remembered, lastReviewed: now, again: (e.review?.again ?? 0) + (remembered ? 0 : 1) };
+    e.srs = rate(e.srs, grade, now);
     await tx.store.put(e);
   }
   await tx.done;
+  return e;
+}
+
+export async function setReview(id: string, remembered: boolean): Promise<void> {
+  await rateWord(id, remembered ? 3 : 1);
+}
+
+/** Today's review: words whose review is due (oldest first), then up to `newLimit` never-reviewed words. */
+export function dailyQueue(vocab: VocabEntry[], now = Date.now(), newLimit = 10): VocabEntry[] {
+  const due = vocab.filter((v) => isDue(v.srs, now)).sort((a, b) => a.srs!.due - b.srs!.due);
+  const fresh = vocab.filter((v) => !v.srs).sort((a, b) => a.createdAt - b.createdAt).slice(0, newLimit);
+  return [...due, ...fresh];
+}
+
+export function dueCount(vocab: VocabEntry[], now = Date.now()): number {
+  return vocab.filter((v) => isDue(v.srs, now)).length;
 }
 
 /** Match Chinese, pinyin with or without tones (or tone numbers), Vietnamese with or without accents. */
@@ -100,13 +120,51 @@ export function toCsv(entries: VocabEntry[]): string {
   return '\uFEFF' + [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }
 
+function tsvCell(v: string): string {
+  return v.replace(/[\t\r\n]+/g, ' ').trim();
+}
+
+/**
+ * Tab-separated notes for Anki (File → Import). The header lines tell Anki 2.1.54+ the separator,
+ * that fields are HTML, and the column names; older versions skip them as comments. The example
+ * sentence is given twice: with the word in bold, and with the word blanked as a cloze-style hint.
+ */
+export function toAnkiTsv(entries: VocabEntry[]): string {
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const lines = ['#separator:tab', '#html:true', '#tags column:6', '#columns:Hanzi\tPinyin\tMeaning\tSentence\tSentenceBlank\tTags'];
+  for (const e of entries) {
+    const ex = e.examples[0]?.sentence ?? '';
+    const first = e.term.split('…')[0] || e.term;
+    const bold = ex ? esc(ex).replace(esc(first), `<b>${esc(first)}</b>`) : '';
+    const blank = ex ? esc(ex).replace(esc(first), '＿'.repeat([...first].length)) : '';
+    const book = e.examples[0]?.bookTitle ?? '';
+    const tags = ['tien-van', book ? `tien-van::${book.replace(/\s+/g, '_')}` : ''].filter(Boolean).join(' ');
+    lines.push([esc(e.term), esc(e.pinyin), esc(e.meanings.map((m) => m.vi).join('; ')), bold, blank, tags].map(tsvCell).join('\t'));
+  }
+  return lines.join('\n') + '\n';
+}
+
 export interface ReviewItem {
   term: string;
   pinyin: string;
   meaning: string;
   sentence: string;
   vocabId: string | null; // null when the word was only looked up, not saved
-  reason: 'saved' | 'looked-up';
+  reason: 'saved' | 'looked-up' | 'due' | 'new';
+  srs?: SrsCard | null;
+}
+
+/** Review items for the notebook's daily review. */
+export function toReviewItems(entries: VocabEntry[], now = Date.now()): ReviewItem[] {
+  return entries.map((v) => ({
+    term: v.term,
+    pinyin: v.pinyin,
+    meaning: v.meanings.map((m) => m.vi).join('; '),
+    sentence: v.examples[v.examples.length - 1]?.sentence ?? '',
+    vocabId: v.id,
+    reason: isDue(v.srs, now) ? 'due' : 'new',
+    srs: v.srs ?? null,
+  }));
 }
 
 /** Up to five words for this chapter: saved words first, then words looked up at least twice. */
@@ -126,7 +184,7 @@ export async function chapterReview(
   for (const { v, ex } of saved) {
     if (items.length >= limit) break;
     seen.add(v.term);
-    items.push({ term: v.term, pinyin: v.pinyin, meaning: v.meanings.map((m) => m.vi).join('; '), sentence: ex!.sentence, vocabId: v.id, reason: 'saved' });
+    items.push({ term: v.term, pinyin: v.pinyin, meaning: v.meanings.map((m) => m.vi).join('; '), sentence: ex!.sentence, vocabId: v.id, reason: 'saved', srs: v.srs ?? null });
   }
   const looked = (await chapterLookups(bookId, chapter)).filter((l) => l.count >= 2 && !seen.has(l.term)).sort((a, b) => b.count - a.count);
   for (const l of looked) {
