@@ -219,16 +219,13 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
 
   // Rough Vietnamese for a paragraph, sentence by sentence, from the structure rules.
   const roughFor = useCallback(
-    (p: number): string => {
-      if (!chapter) return '';
+    (p: number, sp: SentenceSpan): string => {
       const toks = tokensFor(p);
-      return splitSentences(chapter.paragraphs[p])
-        .map((sp) => analyzeStructure(toks.filter((t) => t.start >= sp.start && t.end <= sp.end), { pos: pos ?? BASIC_POS, offline: glossFor, dict }).roughVi)
-        .filter(Boolean)
-        .join(' ');
+      return analyzeStructure(toks.filter((t) => t.start >= sp.start && t.end <= sp.end), { pos: pos ?? BASIC_POS, offline: glossFor, dict }).roughVi;
     },
-    [chapter, tokensFor, pos, glossFor, dict],
+    [tokensFor, pos, glossFor, dict],
   );
+  const [trHover, setTrHover] = useState<{ p: number; start: number; end: number } | null>(null);
 
   // Short meaning under each word ("nghĩa dưới chữ"), from local data only.
   const viFor = useCallback(
@@ -393,11 +390,27 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cardKey, card?.pinned]);
 
+  // The sentence under the pointer (or from a hovered translation line), so its extent is visible.
+  const pointed = card ?? hover;
+  const activeSentence = useMemo(() => {
+    if (trHover) return trHover;
+    if (!pointed || !chapter) return null;
+    const sp = sentenceAt(chapter.paragraphs[pointed.p], pointed.s);
+    return { p: pointed.p, start: sp.start, end: sp.end };
+  }, [trHover, pointed?.p, pointed?.s, chapter]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---------- highlight classes (applied directly to avoid re-rendering paragraphs) ----------
   useLayoutEffect(() => {
     const root = container.current;
     if (!root) return;
-    root.querySelectorAll('.tok.hl, .tok.pinned, .tok.phr').forEach((el) => el.classList.remove('hl', 'pinned', 'phr'));
+    root.querySelectorAll('.tok.hl, .tok.pinned, .tok.phr, .tok.sent, .tok.sent-hover').forEach((el) => el.classList.remove('hl', 'pinned', 'phr', 'sent', 'sent-hover'));
+    const mark = (p: number, a: number, b: number, cls: string) =>
+      root.querySelectorAll<HTMLElement>(`.tok[data-p="${p}"]`).forEach((el) => {
+        if (Number(el.dataset.s) >= a && Number(el.dataset.e) <= b) el.classList.add(cls);
+      });
+    // The sentence shown in the analysis panel stays marked while the panel is open.
+    if (panel) mark(panel.p, panel.sentence.start, panel.sentence.end, 'sent');
+    if (activeSentence) mark(activeSentence.p, activeSentence.start, activeSentence.end, 'sent-hover');
     const tokEl = (p: number, s: number) => root.querySelector(`.tok[data-p="${p}"][data-s="${s}"]`);
     if (hover) tokEl(hover.p, hover.s)?.classList.add('hl');
     if (card) tokEl(card.p, card.s)?.classList.add(card.pinned ? 'pinned' : 'hl');
@@ -813,8 +826,15 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           {pageParas.map((p) => (
             <div key={p}>
               <Paragraph index={p} tokens={tokensFor(p)} viFor={showVi ? viFor : undefined} focusStart={focus ? (focus.p === p ? focus.s : -1) : p === pageParas[0] ? firstWordStart(p) : -1} />
-              {showTr && !isSample && <ParagraphTranslation text={chapter.paragraphs[p]} rough={() => roughFor(p)} />}
-              {showTr && isSample && <p className="para-tr">{SAMPLE_PARAGRAPHS[p].sentences.map((s) => s.analysis.translationVi).join(' ')} <span className="src">Soạn sẵn</span></p>}
+              {showTr && (
+                <ParagraphTranslation
+                  text={chapter.paragraphs[p]}
+                  fixed={isSample ? SAMPLE_PARAGRAPHS[p].sentences.map((s) => ({ start: s.start, end: s.end, vi: s.analysis.translationVi })) : undefined}
+                  rough={(sp) => roughFor(p, sp)}
+                  active={activeSentence && activeSentence.p === p ? activeSentence.start : null}
+                  onHover={(sp) => setTrHover(sp ? { p, start: sp.start, end: sp.end } : null)}
+                />
+              )}
             </div>
           ))}
         </div>
@@ -923,23 +943,65 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   );
 }
 
-/** Whole-paragraph Vietnamese: Chrome's on-device translator when available, otherwise the rough rule-based one. */
-function ParagraphTranslation({ text, rough }: { text: string; rough: () => string }) {
-  const [mt, setMt] = useState<string | null>(null);
+/**
+ * Whole-sentence Vietnamese under a paragraph, one span per source sentence so each line can be
+ * matched to its sentence: hovering either one highlights the other. Uses Chrome's on-device
+ * translator when available, otherwise the rough rule-based translation.
+ */
+function ParagraphTranslation({
+  text,
+  fixed,
+  rough,
+  active,
+  onHover,
+}: {
+  text: string;
+  fixed?: { start: number; end: number; vi: string }[];
+  rough: (span: SentenceSpan) => string;
+  active: number | null;
+  onHover: (span: SentenceSpan | null) => void;
+}) {
+  const sentences = useMemo(() => splitSentences(text).filter((s) => /\p{Script=Han}/u.test(s.text)), [text]);
+  const [mt, setMt] = useState<Record<number, string>>({});
   useEffect(() => {
     let alive = true;
-    setMt(null);
-    machineTranslationState().then((s) => {
-      if (alive && s === 'available') translateZhVi(text).then((t) => alive && setMt(t), () => {});
+    setMt({});
+    if (fixed) return;
+    machineTranslationState().then(async (state) => {
+      if (state !== 'available') return;
+      for (const s of sentences) {
+        try {
+          const t = await translateZhVi(s.text.trim());
+          if (!alive) return;
+          setMt((m) => ({ ...m, [s.start]: t }));
+        } catch {
+          return;
+        }
+      }
     });
     return () => {
       alive = false;
     };
-  }, [text]);
-  const r = mt ? '' : rough();
+  }, [sentences, fixed]);
+  const usingMt = !fixed && Object.keys(mt).length > 0;
   return (
     <p className="para-tr" data-testid="para-translation">
-      {mt ?? r} <span className="src">{mt ? 'Dịch máy · Chrome' : 'Dịch thô · có thể chưa đúng'}</span>
+      {sentences.map((s, k) => {
+        const vi = fixed?.find((f) => f.start === s.start)?.vi ?? mt[s.start] ?? rough(s);
+        return (
+          <span
+            key={s.start}
+            className={`tr-s${active === s.start ? ' on' : ''}`}
+            onPointerEnter={() => onHover(s)}
+            onPointerLeave={() => onHover(null)}
+            data-testid="tr-sentence"
+          >
+            <sup className="tr-n">{k + 1}</sup>
+            {vi}{' '}
+          </span>
+        );
+      })}
+      <span className="src">{fixed ? 'Soạn sẵn' : usingMt ? 'Dịch máy · Chrome' : 'Dịch thô · có thể chưa đúng'}</span>
     </p>
   );
 }
