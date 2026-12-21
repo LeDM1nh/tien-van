@@ -551,10 +551,46 @@ await check('Construction vocabulary page: own menu tab, search, Hán Việt, sa
   await card.waitFor();
   assert((await page.locator('[data-testid=cx-word]').count()) === 1, 'search did not narrow to 钢筋');
   await page.waitForFunction(() => document.querySelector('[data-testid=cx-word]')?.textContent?.includes('Hán Việt: cương cân'));
+  // Real-speaker audio: the word recording is requested from the pinned audio-cmn commit (mocked offline,
+  // so playback then falls back to the browser voice).
+  const audioRequests = [];
+  const mockAudio = (r) => {
+    audioRequests.push(decodeURIComponent(r.request().url()));
+    return r.fulfill({ status: 404, body: '' });
+  };
+  await page.route('https://cdn.jsdelivr.net/gh/hugolpz/audio-cmn@*/**', mockAudio);
+  await page.route('https://raw.githubusercontent.com/hugolpz/audio-cmn/**', mockAudio);
+  await page.getByLabel('Tìm từ xây dựng').fill('xi măng');
+  await page.getByRole('button', { name: 'Nghe 水泥', exact: true }).click();
+  for (let i = 0; i < 40 && audioRequests.length < 2; i++) await page.waitForTimeout(100);
+  assert(audioRequests.some((u) => u.endsWith('/24k-abr/hsk/cmn-水泥.mp3')), `no real-speaker request: ${audioRequests.join(' ')}`);
+  await page.unroute('https://cdn.jsdelivr.net/gh/hugolpz/audio-cmn@*/**');
+  await page.unroute('https://raw.githubusercontent.com/hugolpz/audio-cmn/**');
+  await page.getByLabel('Tìm từ xây dựng').fill('cốt thép');
   await card.getByRole('button', { name: 'Lưu' }).click();
   await card.getByRole('button', { name: 'Đã lưu' }).waitFor();
   await page.getByRole('button', { name: /^Sổ từ/ }).click();
   await page.getByText('cốt thép, thép thanh').first().waitFor();
+});
+
+await check('Học câu: sentence patterns compared with Vietnamese, word-order exercise, everyday words', async () => {
+  await page.getByRole('button', { name: 'Học câu', exact: true }).click();
+  await page.getByTestId('pt-order').waitFor();
+  const pattern = page.locator('[data-testid=pattern]').filter({ hasText: 'Thời gian và nơi chốn đứng trước động từ' });
+  await pattern.locator('.pt-head').click();
+  assert((await pattern.innerText()).includes('So với tiếng Việt'), 'no Vietnamese comparison');
+  assert((await pattern.locator('.pt-py').allInnerTexts()).join(' ').includes('míng tiān'), 'no pinyin under the example');
+  const ex = pattern.getByTestId('exercise');
+  // Wrong order first, then the right one.
+  const wrong = ['开会。', '我', '明天', '在', '公司'];
+  for (const c of wrong) await ex.getByTestId('piece').filter({ hasText: new RegExp(`^${c}$`) }).click();
+  assert((await ex.getByTestId('exercise-result').innerText()).includes('Chưa đúng'), 'wrong order accepted');
+  await ex.getByRole('button', { name: 'Thử lại' }).click();
+  for (const c of ['我', '明天', '在', '公司', '开会。']) await ex.getByTestId('piece').filter({ hasText: new RegExp(`^${c}$`) }).click();
+  assert((await ex.getByTestId('exercise-result').innerText()).includes('Đúng rồi'), 'right order not accepted');
+  await page.getByRole('tab', { name: 'Từ cơ bản' }).click();
+  await page.getByTestId('cx-connectors').waitFor();
+  assert((await page.getByTestId('cx-connectors').innerText()).includes('因为'), 'connectors missing');
 });
 
 await check('Invalid file is explained in Vietnamese and nothing is lost', async () => {

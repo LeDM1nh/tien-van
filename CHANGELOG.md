@@ -128,6 +128,34 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   this vocabulary is rare in textbooks and HSK lists (钢 and 砖 are HSK 7–9; 钢筋, 脚手架, 模板 are not in
   HSK at all), and knowing the core characters lets them guess new compounds.
 
+- **Real speakers instead of the synthetic voice (🔊).** The word card in the reader, the Xây dựng page
+  and the new Học câu page now play recordings of native Mandarin speakers from audio-cmn
+  (github.com/hugolpz/audio-cmn, CC BY-SA 4.0): 8,596 words and characters read by Yue Tan and 1,679
+  syllables in every tone read by Chen Wang. A single character is played from the syllable recording that
+  matches its reading in context (行 háng / xíng). A word without its own recording is read syllable by
+  syllable by the same speaker, with the spoken tone changes (你好 → ní hǎo, 不客气 → bú kè…). Only a
+  35 kB index is bundled (`scripts/build-audio-index.ts`); each clip is streamed from the pinned commit
+  through jsDelivr, or from GitHub if jsDelivr fails. The browser's voice is used only offline or for
+  text that cannot be read this way, and whole example sentences still use it, because no openly licensed
+  recordings of arbitrary sentences exist. Requested by Minh on 2026-12-22.
+  *Why:* synthetic voices often get tones and neutral tones wrong, and learners imitate what they hear.
+- **Học câu: how to build sentences, and the everyday words to build them with.** New “Học câu” tab:
+  - *Cấu trúc câu*: 23 patterns in four steps, from basic sentences (是, 很 + adjective, 不/没, 吗,
+    question words, measure words) through word order that differs from Vietnamese (time and place before
+    the verb, modifiers with 的 before the noun, 比, 得) and aspect (了, 在/正在, 过, 想/要/会/能) to common
+    complex sentences (因为…所以, 虽然…但是, 如果…就, 一…就, 把, 被, 越来越, 除了…以外). Each pattern has
+    a formula, an explanation, a “So với tiếng Việt” note on the usual mistake, 2–3 examples with pinyin
+    above each chunk and audio, and a “Ghép câu” exercise: tap the shuffled chunks in the right order.
+    Patterns that audio-cmn recorded (一…就…, 越来越, 除了…以外) can be heard in a real voice.
+  - *Từ cơ bản*: 100 everyday words for speaking and writing, in groups (set phrases, pronouns, question
+    words, time, core verbs, adverbs, measure words, connectors, particles), on the same cards as the
+    construction page (pinyin, Hán Việt, HSK, meaning, real voice, stroke order, save to Sổ từ).
+  Written for Tiên Văn (`src/data/sentences.ts`, `src/data/everyday.ts`); tests check the pinyin, that
+  every exercise is solvable and never starts solved, and that referenced recordings exist. On narrow
+  screens the menu buttons are smaller so all four fit. Requested by Minh on 2026-12-22.
+  *Why:* the reader teaches recognition; these pages teach production, the step to speaking and writing,
+  and they focus on where Vietnamese word order misleads (明天在公司开会, not 开会在公司明天).
+
 ### Changed
 
 - The chapter review now has four answers (Quên / Khó / Nhớ / Dễ) instead of “Ôn lại / Đã nhớ”, and

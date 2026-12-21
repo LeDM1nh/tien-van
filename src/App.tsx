@@ -4,11 +4,12 @@ import { ConstructionPage } from './components/ConstructionPage';
 import { GlossaryPage } from './components/GlossaryPage';
 import { Notebook } from './components/Notebook';
 import { Reader } from './components/Reader';
+import { SentencesPage } from './components/SentencesPage';
 import { installSample } from './lib/library';
 import { dueCount } from './lib/vocab';
 import { AppProvider, useApp } from './state';
 
-type View = { name: 'shelf' } | { name: 'reader'; bookId: string; chapter?: number; nonce: number } | { name: 'notebook' } | { name: 'construction' } | { name: 'glossary'; bookId: string };
+type View = { name: 'shelf' } | { name: 'reader'; bookId: string; chapter?: number; nonce: number } | { name: 'notebook' } | { name: 'construction' } | { name: 'sentences' } | { name: 'glossary'; bookId: string };
 
 function Shell() {
   const { status, vocab } = useApp();
@@ -52,6 +53,9 @@ function Shell() {
               </span>
             )}
           </button>
+          <button aria-current={view?.name === 'sentences' ? 'page' : undefined} onClick={() => setView({ name: 'sentences' })}>
+            Học câu
+          </button>
           <button aria-current={view?.name === 'construction' ? 'page' : undefined} onClick={() => setView({ name: 'construction' })}>
             Xây dựng
           </button>
@@ -75,6 +79,7 @@ function Shell() {
         )}
         {view?.name === 'notebook' && <Notebook />}
         {view?.name === 'construction' && <ConstructionPage />}
+        {view?.name === 'sentences' && <SentencesPage />}
         {view?.name === 'glossary' && <GlossaryPage bookId={view.bookId} onRead={() => open(view.bookId)} />}
       </main>
     </>

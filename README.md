@@ -52,6 +52,10 @@ hosting (see "Publishing as a website or phone app").
   thời gian, nơi chốn, trạng ngữ, 把/被 phrases, bổ ngữ) with arrows to the verb each chunk belongs to,
   shows what modifies what inside 的/之 phrases, and picks role-based meanings (在 = ở / đang, 了 = đã /
   rồi, 着 = đang, 过 = đã từng). Word classes come from jieba's dictionary plus a hand-written table.
+- **Học câu:** 23 sentence patterns compared with Vietnamese word order, with pinyin, audio and a
+  word-order exercise, plus 100 everyday words for speaking and writing.
+- **Giọng người thật:** 🔊 plays native-speaker recordings from audio-cmn (CC BY-SA 4.0), streamed when
+  needed; the browser voice is only a fallback.
 - **Từ vựng xây dựng:** a “Xây dựng” menu tab with 30 core characters and 72 building-site words
   (materials, structure, machines, safety, drawings and units), each with pinyin, Hán Việt, HSK level,
   Vietnamese meaning, audio, stroke order and a button to save it to the notebook.

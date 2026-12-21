@@ -386,7 +386,7 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
         <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noreferrer">
           github.com/ph0ngp/CVDICT
         </a>
-        ) · truyện kinh điển từ bản điện tử công cộng của Project Gutenberg · tin tức từ Wikinews tiếng Trung (CC BY) · âm Hán Việt từ hanviet-pinyin-words · pinyin từ pinyin-pro · cấp HSK từ Complete HSK Vocabulary · lịch ôn FSRS từ ts-fsrs. Chi tiết trong THIRD_PARTY_NOTICES.md.
+        ) · truyện kinh điển từ bản điện tử công cộng của Project Gutenberg · tin tức từ Wikinews tiếng Trung (CC BY) · âm Hán Việt từ hanviet-pinyin-words · pinyin từ pinyin-pro · cấp HSK từ Complete HSK Vocabulary · giọng đọc người thật từ audio-cmn (Yue Tan, Chen Wang, CC BY-SA 4.0) · lịch ôn FSRS từ ts-fsrs. Chi tiết trong THIRD_PARTY_NOTICES.md.
       </footer>
     </div>
   );

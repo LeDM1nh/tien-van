@@ -28,7 +28,7 @@ import { getHsk, hskLabel, loadHsk, type HskTable } from '../lib/hsk';
 import { chapterStats, wordStatus, type ChapterStats } from '../lib/progress';
 import { machineTranslationState, prepareTranslator, translateZhVi } from '../lib/translate';
 import { segmentParagraph, type ForcedSpan, type Token } from '../lib/segment';
-import { speakMandarin } from '../lib/speech';
+import { speakWord } from '../lib/humanAudio';
 import { chapterReview, saveWord, type ReviewItem } from '../lib/vocab';
 import { SAMPLE_PARAGRAPHS, sampleAnalysisFor } from '../sample/sample';
 import { useApp } from '../state';
@@ -1188,7 +1188,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
             setCard(null);
           }}
           onSpeak={async () => {
-            const r = await speakMandarin(cardTok.text, false);
+            const r = await speakWord(cardTok.text, cardTok.syllables.join(' '));
             if (!r.ok) toast(r.messageVi);
           }}
           onAddGlossary={(vi, kind) => addGlossary(cardTok.text, vi, kind)}

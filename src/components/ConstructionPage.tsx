@@ -1,11 +1,11 @@
-// "Xây dựng": common characters and words used on building sites, with pinyin, Hán Việt, HSK level,
-// meaning, audio, stroke order and one-click saving to the notebook.
+// Word lists shown as cards (construction vocabulary, everyday words): pinyin, Hán Việt, HSK level,
+// meaning, a real speaker's recording, stroke order and one-click saving to the notebook.
 import { useEffect, useMemo, useState } from 'react';
-import { CONSTRUCTION, type ConstructionWord } from '../data/construction';
+import { CONSTRUCTION, type ConstructionGroup, type ConstructionWord } from '../data/construction';
 import { foldForSearch } from '../../shared/text';
 import { hanVietSync, loadHanViet } from '../lib/hanviet';
+import { AUDIO_CREDIT, speakWord } from '../lib/humanAudio';
 import { getHsk, hskLabel, loadHsk } from '../lib/hsk';
-import { speakMandarin } from '../lib/speech';
 import { saveWord } from '../lib/vocab';
 import { useApp } from '../state';
 import { StrokeDialog } from './StrokeDialog';
@@ -13,6 +13,20 @@ import { StrokeDialog } from './StrokeDialog';
 const pinyinJoined = (py: string) => py.replace(/ /g, '');
 
 export function ConstructionPage() {
+  return (
+    <div className="page construction" data-testid="construction">
+      <h1>Từ vựng xây dựng</h1>
+      <WordGroups
+        groups={CONSTRUCTION}
+        intro="Chữ và từ thường gặp trên công trường, bản vẽ và biển báo."
+        searchLabel="Tìm từ xây dựng"
+        placeholder="Tìm: chữ Hán, pinyin hoặc nghĩa (vd. 钢, gangjin, cốt thép)"
+      />
+    </div>
+  );
+}
+
+export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { groups: ConstructionGroup[]; intro: string; searchLabel: string; placeholder: string }) {
   const { vocabByTerm, refreshVocab, toast } = useApp();
   const [q, setQ] = useState('');
   const [, setReady] = useState(0);
@@ -28,12 +42,14 @@ export function ConstructionPage() {
 
   const groups = useMemo(() => {
     const f = foldForSearch(q.trim());
-    if (!f) return CONSTRUCTION;
-    return CONSTRUCTION.map((g) => ({
-      ...g,
-      words: g.words.filter((x) => x.zh.includes(q.trim()) || foldForSearch(x.vi).includes(f) || foldForSearch(x.py.replace(/ /g, '')).includes(f.replace(/ /g, ''))),
-    })).filter((g) => g.words.length);
-  }, [q]);
+    if (!f) return all;
+    return all
+      .map((g) => ({
+        ...g,
+        words: g.words.filter((x) => x.zh.includes(q.trim()) || foldForSearch(x.vi).includes(f) || foldForSearch(x.py.replace(/ /g, '')).includes(f.replace(/ /g, ''))),
+      }))
+      .filter((g) => g.words.length);
+  }, [q, all]);
 
   async function save(x: ConstructionWord) {
     await saveWord({ term: x.zh, pinyin: pinyinJoined(x.py), meaning: { vi: x.vi, source: 'offline', addedAt: Date.now() }, example: null });
@@ -41,20 +57,19 @@ export function ConstructionPage() {
     toast(`Đã lưu ${x.zh} vào Sổ từ`);
   }
 
-  async function speak(text: string) {
-    const r = await speakMandarin(text, false);
+  async function speak(x: ConstructionWord) {
+    const r = await speakWord(x.zh, x.py);
     if (!r.ok) toast(r.messageVi);
+    else if (r.voice === 'synthetic') toast('Chưa có bản ghi giọng người cho từ này: đang dùng giọng máy.');
   }
 
   const hsk = getHsk();
   return (
-    <div className="page construction" data-testid="construction">
-      <h1>Từ vựng xây dựng</h1>
+    <>
       <p className="faint">
-        Chữ và từ thường gặp trên công trường, bản vẽ và biển báo. Bấm 🔊 để nghe, “Lưu” để đưa vào Sổ từ và ôn theo lịch, “Nét viết” để xem cách
-        viết chữ.
+        {intro} Bấm 🔊 để nghe giọng người thật, “Lưu” để đưa vào Sổ từ và ôn theo lịch, “Nét viết” để xem cách viết chữ.
       </p>
-      <input className="search" type="search" placeholder="Tìm: chữ Hán, pinyin hoặc nghĩa (vd. 钢, gangjin, cốt thép)" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Tìm từ xây dựng" />
+      <input className="search" type="search" placeholder={placeholder} value={q} onChange={(e) => setQ(e.target.value)} aria-label={searchLabel} />
       {!groups.length && <p className="faint">Không có từ nào khớp.</p>}
       {groups.map((g) => (
         <section key={g.id} className="cx-group" data-testid={`cx-${g.id}`}>
@@ -82,7 +97,7 @@ export function ConstructionPage() {
                     </div>
                   )}
                   <div className="cx-actions">
-                    <button className="btn small ghost" onClick={() => speak(x.zh)} aria-label={`Nghe ${x.zh}`}>
+                    <button className="btn small ghost" onClick={() => speak(x)} aria-label={`Nghe ${x.zh}`}>
                       🔊
                     </button>
                     <button className="btn small" onClick={() => setStrokes(x.zh)}>
@@ -99,6 +114,7 @@ export function ConstructionPage() {
         </section>
       ))}
       {strokes && <StrokeDialog term={strokes} onClose={() => setStrokes(null)} />}
-    </div>
+      <p className="faint cx-credit">{AUDIO_CREDIT}. Từ chưa có bản ghi được đọc bằng giọng máy của trình duyệt.</p>
+    </>
   );
 }
