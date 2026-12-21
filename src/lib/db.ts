@@ -12,6 +12,8 @@ export interface BookMeta {
   chapterSizes: number[]; // paragraphs per chapter
   progress: { chapter: number; paragraph: number; updatedAt: number } | null;
   sample?: boolean;
+  /** Estimated HSK difficulty (see difficulty.ts); absent for books added before it existed. */
+  level?: number;
 }
 
 export interface ChapterRecord {

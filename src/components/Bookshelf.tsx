@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteBook, listBooks, type BookMeta } from '../lib/db';
 import { ImportError, importFile, importPasted } from '../lib/importers';
-import { CLASSIC_NOTE_VI } from '../../shared/classics';
-import { CLASSICS, classicBookId, installClassic } from '../lib/classics';
+import { LIBRARY, classicBookId, installClassic } from '../lib/classics';
+import { LEVEL_BANDS, difficultyLabel } from '../lib/difficulty';
+
+const UNIT = { classic: 'hồi', modern: 'bài', graded: 'chương' } as const;
 import { CVDICT_CREDIT } from '../lib/cvdict';
 import { addImportedBook, installSample } from '../lib/library';
 import { simplifyIfTraditional } from '../lib/importers/script';
@@ -89,10 +91,9 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
   }
 
   const hasSample = books?.some((b) => b.id === SAMPLE_BOOK_ID);
-  const missingClassics = CLASSICS.filter((c) => !books?.some((b) => b.id === classicBookId(c.id)));
-
+  
   async function openClassic(id: string) {
-    const meta = CLASSICS.find((c) => c.id === id);
+    const meta = LIBRARY.find((c) => c.id === id);
     if (!meta) return;
     setClassicBusy(id);
     try {
@@ -211,6 +212,11 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
                 <div className="book-head">
                   <h2 className="book-title">{b.title}</h2>
                   <span className="faint">
+                    {b.level && (
+                      <span className="hsk-badge" title="Ước tính từ từ vựng HSK 3.0 của truyện" style={{ marginLeft: 0, marginRight: 6 }}>
+                        {difficultyLabel(b.level)}
+                      </span>
+                    )}
                     {b.chapterTitles.length} chương
                     {pos ? ` · đang đọc chương ${pos.chapter + 1}, đoạn ${pos.paragraph + 1}` : ' · chưa đọc'}
                   </span>
@@ -270,30 +276,61 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
         </div>
       )}
 
-      {books !== null && missingClassics.length > 0 && (
-        <section className="classics" aria-label="Thư viện kinh điển">
-          <h2 className="section-title">Thư viện kinh điển</h2>
-          <p className="faint">{CLASSIC_NOTE_VI} Truyện chỉ được tải về (khoảng 1 MB) khi bạn mở lần đầu, sau đó đọc được offline.</p>
-          <div className="shelf">
-            {missingClassics.map((c) => (
-              <article className="book classic" key={c.id} data-testid="classic">
-                <div className="book-head">
-                  <h2 className="book-title">
-                    <span lang="zh-CN">{c.titleZh}</span> · {c.titleVi}
-                  </h2>
-                  <span className="faint">
-                    {c.authorVi} ({c.authorZh}) · {c.chapterCount} hồi
-                  </span>
+      {books !== null && (
+        <section className="classics" aria-label="Thư viện theo cấp độ" data-testid="library">
+          <h2 className="section-title">Thư viện theo cấp độ HSK</h2>
+          <p className="faint">
+            Cấp độ được tính từ chính văn bản: cấp thấp nhất mà từ vựng HSK 3.0 phủ ít nhất 85% số từ. Truyện chỉ được tải về khi bạn mở lần đầu, sau đó
+            đọc được offline.
+          </p>
+          {LEVEL_BANDS.map((band) => {
+            const works = LIBRARY.filter((w) => band.levels.includes(w.level));
+            if (!works.length) return null;
+            return (
+              <div className="level-band" key={band.id} data-testid={`band-${band.id}`}>
+                <h3>{band.titleVi}</h3>
+                <p className="faint">{band.noteVi}</p>
+                <div className="shelf">
+                  {works.map((c) => {
+                    const installed = books.find((b) => b.id === classicBookId(c.id));
+                    return (
+                      <article className="book classic" key={c.id} data-testid="classic">
+                        <div className="book-head">
+                          <h2 className="book-title">
+                            <span lang="zh-CN">{c.titleZh}</span> · {c.titleVi}
+                          </h2>
+                          <span className="faint">
+                            <span className="hsk-badge" style={{ marginLeft: 0, marginRight: 6 }}>
+                              {difficultyLabel(c.level)}
+                            </span>
+                            {c.authorVi}
+                            {c.kind !== 'graded' && <> ({c.authorZh})</>}
+                            {c.year ? ` · ${c.year}` : ''} · {c.chapterCount} {UNIT[c.kind ?? 'classic']}
+                          </span>
+                        </div>
+                        <div className="faint">{c.blurbVi}</div>
+                        <div className="book-actions">
+                          {installed ? (
+                            <button className="btn" onClick={() => onOpen(installed.id)}>
+                              {installed.progress ? 'Đọc tiếp' : 'Bắt đầu đọc'}
+                            </button>
+                          ) : (
+                            <button className="btn primary" disabled={!!classicBusy} onClick={() => openClassic(c.id)}>
+                              {classicBusy === c.id ? 'Đang tải…' : 'Mở truyện'}
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
                 </div>
-                <div className="faint">{c.blurbVi}</div>
-                <div className="book-actions">
-                  <button className="btn primary" disabled={!!classicBusy} onClick={() => openClassic(c.id)}>
-                    {classicBusy === c.id ? 'Đang tải…' : 'Mở truyện'}
-                  </button>
-                </div>
-              </article>
-            ))}
-          </div>
+              </div>
+            );
+          })}
+          <p className="faint">
+            Truyện cấp thấp do Tiên Văn soạn riêng cho người mới học. Lỗ Tấn và bốn bộ truyện kinh điển là văn bản công cộng (public domain) từ Project
+            Gutenberg, đã chuyển sang chữ giản thể; với Lỗ Tấn, phần chú thích của nhà xuất bản đời sau đã được bỏ.
+          </p>
         </section>
       )}
 
