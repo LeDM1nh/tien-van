@@ -1222,3 +1222,13 @@ table.gloss td.zh {
   font-size: 14px;
   color: var(--ink-soft);
 }
+.level-band {
+  margin: 18px 0 8px;
+}
+.level-band h3 {
+  margin: 0 0 2px;
+  font-size: 17px;
+}
+.level-band > .faint {
+  margin: 0 0 8px;
+}

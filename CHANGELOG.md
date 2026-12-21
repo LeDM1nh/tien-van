@@ -76,6 +76,21 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   *Why:* the grammar notes, HSK levels, name detection and glossaries all work on simplified text, and
   many web novels are published in traditional characters.
 
+- **Library grouped by HSK level, with modern and beginner works.** The bookshelf's library is now
+  “Thư viện theo cấp độ HSK”, in shelves from easiest to hardest: Mới bắt đầu (HSK 1–2), Sơ cấp (HSK 3–4),
+  Trung cấp (HSK 5–6), Cao cấp (HSK 7–9) and Văn cổ (beyond HSK). Each work shows its level, computed
+  from its own text: the lowest HSK level whose words cover at least 85% of the running words
+  (`src/lib/difficulty.ts`). New works:
+  - three original graded stories written for Tiên Văn, with a cultivation theme: 小明上山 (HSK 2),
+    会飞的剑 (HSK 3) and 山门里的第一年 (HSK 4);
+  - Lu Xun's 呐喊 (1923, 15 stories incl. 故乡, 孔乙己, 阿Q正传) and 朝花夕拾 (1928), public domain in
+    Vietnam, China and the USA, from Project Gutenberg; a later editor's notes were removed.
+  Uploaded books also get an estimated level badge on the shelf. Requested by Minh on 2026-12-21.
+  *Why:* the four Ming–Qing classics are beyond HSK 9 (their HSK 1–9 words cover only 67–80% of the
+  text) and too hard for learners; beginners had nothing to read. Ordering by level lets a learner pick
+  the next step up, as Du Chinese and graded readers do. The HSK 5–6 shelf stays hidden until there is a
+  freely licensed text at that level; uploaded web novels usually land there.
+
 ### Changed
 
 - The chapter review now has four answers (Quên / Khó / Nhớ / Dễ) instead of “Ôn lại / Đã nhớ”, and

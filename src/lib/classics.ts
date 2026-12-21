@@ -1,10 +1,10 @@
 // The classic-novel library: each novel is a static gzipped JSON file that is downloaded only when
 // the reader opens it, then stored in IndexedDB like any other book.
-import { CLASSICS, type ClassicMeta } from '../../shared/classics';
+import { CLASSICS, LIBRARY, type ClassicMeta } from '../../shared/classics';
 import { saveBook, type BookMeta } from './db';
 import { fetchGzipText } from './gz';
 
-export { CLASSICS, type ClassicMeta };
+export { CLASSICS, LIBRARY, type ClassicMeta };
 
 export const classicBookId = (id: string) => `classic-${id}`;
 
@@ -33,6 +33,7 @@ export async function installClassic(meta: ClassicMeta): Promise<BookMeta> {
     chapterTitles: data.chapters.map((c) => c.title),
     chapterSizes: data.chapters.map((c) => c.paragraphs.length),
     progress: null,
+    level: meta.level,
   };
   await saveBook(book, data.chapters);
   return book;

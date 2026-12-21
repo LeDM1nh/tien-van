@@ -2,6 +2,8 @@
 import { SAMPLE_BOOK_ID, SAMPLE_CHAPTER_TITLE, SAMPLE_GLOSSARY, SAMPLE_PARAGRAPHS, SAMPLE_TITLE } from '../sample/sample';
 import { getBook, getMeta, newId, putGlossary, saveBook, setMeta, type BookMeta } from './db';
 import type { ImportedBook } from './importers';
+import { textDifficulty } from './difficulty';
+import { loadHsk } from './hsk';
 
 export async function addImportedBook(book: ImportedBook): Promise<BookMeta> {
   const meta: BookMeta = {
@@ -13,6 +15,9 @@ export async function addImportedBook(book: ImportedBook): Promise<BookMeta> {
     chapterSizes: book.chapters.map((c) => c.paragraphs.length),
     progress: null,
   };
+  // Estimate the book's HSK level from its text, when the HSK list can be loaded.
+  const hsk = typeof document !== 'undefined' ? await loadHsk().catch(() => null) : null;
+  if (hsk) meta.level = textDifficulty(book.chapters.flatMap((c) => c.paragraphs), hsk).level;
   await saveBook(meta, book.chapters);
   return meta;
 }

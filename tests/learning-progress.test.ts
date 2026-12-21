@@ -161,3 +161,30 @@ describe('traditional characters on import', () => {
     expect((await simplifyIfTraditional(simp)).converted).toBe(false);
   });
 });
+
+describe('library by HSK level', () => {
+  it('records the level each work actually has, and files are clean', async () => {
+    const { LIBRARY } = await import('../shared/classics');
+    const { textDifficulty, LEVEL_BANDS } = await import('../src/lib/difficulty');
+    const hsk = parseHsk(gunzipSync(readFileSync('public/data/hsk/hsk30.txt.gz')).toString('utf8'));
+    const levels = LIBRARY.map((w) => w.level);
+    expect(levels).toEqual([...levels].sort((a, b) => a - b));
+    for (const w of LIBRARY) {
+      const book = JSON.parse(gunzipSync(readFileSync(`public/data/classics/${w.id}.json.gz`)).toString('utf8'));
+      expect(book.chapters, w.id).toHaveLength(w.chapterCount);
+      expect(textDifficulty(book.chapters.flatMap((c: { paragraphs: string[] }) => c.paragraphs), hsk).level, w.id).toBe(w.level);
+      const all = JSON.stringify(book.chapters);
+      if (w.kind !== 'classic') expect(all, w.id).not.toMatch(/Gutenberg|□注释|打字：|[\u3041-\u3096]/);
+      expect(LEVEL_BANDS.some((b) => b.levels.includes(w.level)), w.id).toBe(true);
+    }
+    // Beginners have something to read.
+    expect(LIBRARY.some((w) => w.level <= 2)).toBe(true);
+  });
+
+  it('rates simple text easier than literary text', async () => {
+    const { textDifficulty } = await import('../src/lib/difficulty');
+    const hsk = parseHsk('我\t1\n今天\t1\n很\t1\n高兴\t1\n朋友\t1\n来\t1\n家\t1\n吃饭\t1\n的\t1\n');
+    expect(textDifficulty(['我今天很高兴，朋友来我家吃饭。'], hsk).level).toBe(1);
+    expect(textDifficulty(['子曰学而时习之不亦说乎'], hsk).level).toBe(8);
+  });
+});

@@ -52,9 +52,12 @@ hosting (see "Publishing as a website or phone app").
   thời gian, nơi chốn, trạng ngữ, 把/被 phrases, bổ ngữ) with arrows to the verb each chunk belongs to,
   shows what modifies what inside 的/之 phrases, and picks role-based meanings (在 = ở / đang, 了 = đã /
   rồi, 着 = đang, 过 = đã từng). Word classes come from jieba's dictionary plus a hand-written table.
-- **Thư viện kinh điển:** 西游记 Tây Du Ký, 三国演义 Tam Quốc Diễn Nghĩa, 水浒传 Thủy Hử and
-  红楼梦 Hồng Lâu Mộng, from public-domain Project Gutenberg texts, converted to simplified characters
-  and split into chapters (回). Each downloads (about 1 MB) only when opened.
+- **Thư viện theo cấp độ HSK:** shelves from beginner to classical, each work labelled with the HSK level
+  whose words cover 85% of its text: three original graded stories (HSK 2–4), Lu Xun's 呐喊 and 朝花夕拾
+  (HSK 7–9, public domain), and 西游记 Tây Du Ký, 三国演义 Tam Quốc Diễn Nghĩa, 水浒传 Thủy Hử and
+  红楼梦 Hồng Lâu Mộng (beyond HSK), from public-domain Project Gutenberg texts converted to simplified
+  characters. Each downloads only when opened. `npx tsx scripts/build-library.ts <gutenberg-clones>`
+  rebuilds the modern and graded files and checks every recorded level.
 
 Dictionary meanings are not contextual: they list what a word can mean, and the grammar notes help put
 the pieces in Vietnamese order. For natural whole-sentence translations, add an AI below.

@@ -47,6 +47,19 @@ footer and licence, as that licence requires for redistribution without the Proj
 trademark, then converts the text to simplified characters, re-flows paragraphs and splits chapters.
 Project Gutenberg is not associated with this app.
 
+### Modern works (`public/data/classics/nahan.json.gz`, `zhaohua.json.gz`)
+
+呐喊 (1923) and 朝花夕拾 (1928) by Lu Xun (鲁迅, 1881–1936). Lu Xun's works are in the public domain in
+Vietnam and China (author's life + 50 years) and, being published before 1931, in the USA. The texts come
+from Project Gutenberg eBooks #27166 and #25271 via the GITenberg mirrors on GitHub (commits in
+`shared/classics.ts`). `scripts/build-library.ts` removes the Project Gutenberg header, footer and
+licence, and also removes the explanatory notes (注释) that a later edition appended to each story,
+because those notes are not Lu Xun's text. Text is converted to simplified characters.
+
+### Graded stories (`content/graded/`, `public/data/classics/graded-*.json.gz`)
+
+小明上山, 会飞的剑 and 山门里的第一年 are original stories written for Tiên Văn.
+
 ### Word classes (`public/data/pos/jieba-pos.txt.gz`)
 
 Built by `scripts/build-pos.ts` from `jieba/dict.txt` in jieba (https://github.com/fxsjy/jieba,
