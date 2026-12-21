@@ -374,6 +374,10 @@ await check('Classic library: open 西游记 on demand, dictionary phrases, mean
   await page.getByTestId('toggle-tr').click();
   await page.waitForSelector('[data-testid=para-translation]');
   assert((await page.locator('[data-testid=para-translation]').first().innerText()).trim().length > 10, 'empty paragraph translation');
+  // Each translated sentence is tied to its source sentence: hovering it underlines that sentence.
+  await page.locator('[data-testid=tr-sentence]').first().hover();
+  assert((await page.locator('[data-testid=reader] .tok.sent-hover').count()) > 1, 'source sentence not marked from translation');
+  await page.mouse.move(5, 5);
   await page.getByTestId('toggle-tr').click();
   // A sentence with classical particles gets rule-based notes.
   const t = page.locator('[data-testid=reader] .tok.w', { has: page.locator('.hz', { hasText: /^曰$/ }) }).first();
@@ -381,6 +385,8 @@ await check('Classic library: open 西游记 on demand, dictionary phrases, mean
   await page.getByRole('button', { name: 'Phân tích câu' }).click();
   await page.waitForSelector('[data-testid=grammar-note]');
   assert((await page.locator('[data-testid=sentence-panel] [data-testid=chunk]').count()) >= 2, 'structure view missing');
+  const marked = (await page.locator('[data-testid=reader] .tok.sent .hz').allInnerTexts()).join('');
+  assert(marked.includes('曰') && marked === (await page.getByTestId('panel-source').locator('.hz').allInnerTexts()).join(''), `analysed sentence not marked in the text: ${marked}`);
   assert((await page.locator('[data-testid=rough-translation]').innerText()).trim().length > 5, 'rough translation missing');
   assert(/văn cổ/i.test(await page.locator('[data-testid=grammar-note]').first().innerText()), 'classical note missing');
   await page.keyboard.press('Escape');
