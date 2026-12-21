@@ -70,11 +70,13 @@ export function hanVietSync(term: string, syllables: string[]): string | null {
     const han = [...term].filter((c) => /\p{Script=Han}/u.test(c)).join('');
     const trad = conv(han);
     if ([...trad].length !== syllables.length) return '';
-    // "phán đoạn | đoán" → first reading; "hành, hạnh" → "hành"; "_" = unknown character.
+    // " | " separates the readings of ONE syllable: "phán đoạn | đoán" (判断) and "thi | thí công" (施工)
+    // → first reading of each syllable; "hành, hạnh" → "hành"; "_" = unknown character.
     const result = get(trad, syllables.map(toNumbered))
-      .split(' | ')[0]
+      .replace(/\s*\|\s*/g, '|')
       .replace(/(,\s*[^\s,|]+)+/g, '')
       .split(/\s+/)
+      .map((w) => w.split('|')[0])
       .filter((w) => w && w !== '_')
       .join(' ');
     cache.set(key, result);
