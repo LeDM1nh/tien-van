@@ -8,7 +8,7 @@ All are installed from npm; see each package for its full license text.
 | react, react-dom | UI | MIT |
 | pinyin-pro | Context-aware tone-marked pinyin (includes its word/polyphone data) | MIT |
 | hanviet-pinyin-words | Hán Việt (Sino-Vietnamese) readings by pinyin | MIT |
-| opencc-js (cn → t) | Simplified → traditional conversion so Hán Việt data can be looked up | MIT AND Apache-2.0 |
+| opencc-js (cn → t, tw → cn) | Simplified → traditional for Hán Việt lookups; traditional → simplified when building the classics | MIT AND Apache-2.0 |
 | mammoth | DOCX → HTML in the browser | BSD-2-Clause |
 | jszip | Reading EPUB (zip) files | MIT (dual MIT / GPL-3.0; used under MIT) |
 | idb | IndexedDB wrapper | ISC |
@@ -21,3 +21,26 @@ segmentation data is bundled.
 
 The offline Vietnamese word list (`src/lib/dict.ts`), the sample chapter (`src/sample/sample.ts`,
 `sample/sample-chapter.txt`) and the test fixtures are original content written for this project.
+
+
+## Data files
+
+### CVDICT (`public/data/cvdict/CVDICT.u8.gz`)
+
+Từ điển Hán Việt CVDICT, © Phong Phan, https://github.com/ph0ngp/CVDICT (commit
+c379d909e308343a247e51619f7839a2060a271c, version 1.0.1). Licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International License, https://creativecommons.org/licenses/by-sa/4.0/.
+Based on CC-CEDICT (https://www.mdbg.net/chinese/dictionary?page=cc-cedict), itself CC BY-SA 4.0;
+CEDICT © 1997, 1998 Paul Andrew Denisowski. The file is redistributed unmodified (only gzip-compressed)
+and keeps its own licence header; it remains under CC BY-SA 4.0. The app code that reads it is not
+a derivative of the data.
+
+### Classic novels (`public/data/classics/*.json.gz`)
+
+西游记 (Wu Cheng'en), 三国演义 (Luo Guanzhong), 水浒传 (Shi Nai'an, 70-chapter edition) and 红楼梦
+(Cao Xueqin) are public-domain works. The texts come from Project Gutenberg eBooks #23962, #23950,
+#23863 and #24264 ("Public domain in the USA"), via the GITenberg mirrors on GitHub at the commits
+listed in `shared/classics.ts`. `scripts/build-classics.ts` removes the Project Gutenberg header,
+footer and licence, as that licence requires for redistribution without the Project Gutenberg
+trademark, then converts the text to simplified characters, re-flows paragraphs and splits chapters.
+Project Gutenberg is not associated with this app.

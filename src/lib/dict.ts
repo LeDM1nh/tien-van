@@ -198,6 +198,55 @@ const RAW = `
 太|tài|quá
 最|zuì|nhất
 非常|fēicháng|vô cùng
+得|de|(trợ từ bổ ngữ) … đến mức, … được
+地|de|(trợ từ trạng ngữ) một cách …
+之|zhī|(văn cổ) của; nó, việc ấy
+曰|yuē|(văn cổ) nói rằng
+乃|nǎi|(văn cổ) bèn; chính là
+其|qí|của nó, của họ; điều đó
+者|zhě|người, kẻ (… người mà)
+便|biàn|bèn, liền
+将|jiāng|sẽ; đem (= 把)
+而|ér|mà, và, nhưng
+以|yǐ|dùng, lấy; để
+于|yú|ở, tại; với; hơn
+只见|zhǐjiàn|chỉ thấy, liền thấy
+心中|xīnzhōng|trong lòng
+闻|wén|nghe
+言|yán|lời nói; nói
+却|què|lại, nhưng mà
+个|gè|cái, con, người (lượng từ chung)
+们|men|(hậu tố số nhiều) các, chúng
+若|ruò|nếu; như
+则|zé|thì
+此|cǐ|này, đây
+彼|bǐ|kia, người kia
+汝|rǔ|(văn cổ) ngươi
+吾|wú|(văn cổ) ta, tôi
+尔|ěr|(văn cổ) ngươi; như thế
+矣|yǐ|(văn cổ, cuối câu) rồi
+乎|hū|(văn cổ) chăng?; ở
+焉|yān|(văn cổ) ở đó; sao?
+兮|xī|(văn cổ, trong thơ) hề (trợ từ ngân)
+遂|suì|bèn, rồi thì
+皆|jiē|đều
+甚|shèn|rất; cái gì
+亦|yì|cũng
+所|suǒ|nơi; cái mà (所 + động từ)
+为|wéi|làm, là; vì
+令|lìng|khiến, ra lệnh
+使|shǐ|khiến, sai khiến
+叫|jiào|gọi; bảo, khiến
+让|ràng|để, cho, bảo
+自|zì|tự; từ
+一个|yīgè|một (cái, người)
+只|zhǐ|chỉ
+再|zài|lại, nữa
+正|zhèng|đang; đúng
+无|wú|không có
+未|wèi|chưa
+大喜|dàxǐ|mừng lớn, vô cùng vui mừng
+心想|xīnxiǎng|nghĩ thầm
 一|yī|một
 两|liǎng|hai
 三|sān|ba

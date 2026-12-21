@@ -35,7 +35,7 @@ function Shell() {
         </button>
         <span className="faint" title={status.model ?? ''}>
           <span className={`status-dot${status.configured ? ' on' : ''}`} aria-hidden="true" />
-          <span className="status-text">{status.configured ? 'Claude đã kết nối' : 'Offline (chưa có khóa API)'}</span>
+          <span className="status-text">{status.configured ? (status.provider === 'ollama' ? `AI trên máy · ${status.model}` : 'Claude đã kết nối') : 'Chế độ miễn phí (từ điển)'}</span>
         </span>
         <nav className="nav" aria-label="Chính">
           <button aria-current={view?.name === 'shelf' || view?.name === 'reader' ? 'page' : undefined} onClick={() => setView({ name: 'shelf' })}>

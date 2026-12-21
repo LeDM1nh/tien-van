@@ -5,11 +5,13 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { ZodType } from 'zod';
 import { AnalyzeRequest, LookupRequest, type ApiError, type ApiErrorCode, type StatusResponse } from '../shared/api.js';
+import { OllamaModelMissing, OllamaUnavailable } from './ollama.js';
 import { ProviderDataError, ProviderRefusal, validateAnalysis, validateLookup, type Provider } from './provider.js';
 
 export interface AppOptions {
   provider: Provider | null; // null => Claude not configured
   model: string | null;
+  providerKind?: 'claude' | 'ollama';
   requestTimeoutMs: number;
   staticDir?: string;
   log?: (line: string) => void;
@@ -17,7 +19,7 @@ export interface AppOptions {
 
 const MESSAGES: Record<ApiErrorCode, string> = {
   not_configured:
-    'Chưa cấu hình Claude. Hãy thêm ANTHROPIC_API_KEY vào file .env rồi khởi động lại máy chủ. Tách từ, pinyin và từ điển offline vẫn dùng được.',
+    'Chưa bật AI. Có thể dùng miễn phí Ollama trên máy (AI_PROVIDER=ollama) hoặc khóa API Claude, xem README. Từ điển, dịch sát từng từ và ghi chú ngữ pháp vẫn dùng được.',
   bad_request: 'Đoạn văn gửi đi không hợp lệ hoặc quá dài. Hãy chọn một câu ngắn hơn (tối đa 300 ký tự).',
   timeout: 'Claude phản hồi quá lâu nên yêu cầu đã dừng. Hãy thử lại sau ít giây.',
   invalid_provider_data: 'Claude trả về dữ liệu không khớp với câu gốc nên đã bị bỏ qua. Hãy thử lại.',
@@ -26,6 +28,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   provider_error: 'Dịch vụ Claude đang gặp lỗi. Hãy thử lại sau.',
   refused: 'Claude từ chối giải thích đoạn này. Hãy thử chọn một câu khác.',
   network: 'Không kết nối được tới Claude. Kiểm tra mạng rồi thử lại.',
+  local_unavailable: 'Không kết nối được tới Ollama trên máy. Hãy mở ứng dụng Ollama rồi thử lại.',
+  local_model_missing: 'Ollama chưa có mô hình đã chọn. Chạy "ollama pull <tên mô hình>" (xem OLLAMA_MODEL trong .env) rồi thử lại.',
 };
 
 const STATUS: Record<ApiErrorCode, number> = {
@@ -38,6 +42,8 @@ const STATUS: Record<ApiErrorCode, number> = {
   provider_error: 502,
   refused: 422,
   network: 502,
+  local_unavailable: 503,
+  local_model_missing: 503,
 };
 
 function sendError(res: Response, code: ApiErrorCode) {
@@ -48,6 +54,8 @@ function sendError(res: Response, code: ApiErrorCode) {
 export function classifyError(err: unknown): ApiErrorCode {
   if (err instanceof ProviderDataError) return 'invalid_provider_data';
   if (err instanceof ProviderRefusal) return 'refused';
+  if (err instanceof OllamaUnavailable) return 'local_unavailable';
+  if (err instanceof OllamaModelMissing) return 'local_model_missing';
   if (err instanceof Anthropic.APIConnectionTimeoutError) return 'timeout';
   if (err instanceof Anthropic.APIUserAbortError) return 'timeout';
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return 'auth';
@@ -74,7 +82,11 @@ export function createApp(opts: AppOptions) {
   });
 
   app.get('/api/status', (_req, res) => {
-    const body: StatusResponse = { configured: !!opts.provider, model: opts.provider ? opts.model : null };
+    const body: StatusResponse = {
+      configured: !!opts.provider,
+      model: opts.provider ? opts.model : null,
+      provider: opts.provider ? opts.providerKind ?? 'claude' : null,
+    };
     res.json(body);
   });
 

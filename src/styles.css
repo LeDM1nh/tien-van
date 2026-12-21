@@ -344,6 +344,19 @@ a {
   -webkit-user-select: none;
   letter-spacing: 0.01em;
 }
+.tok .vi {
+  font-size: max(11px, calc(var(--zh-size) * 0.42));
+  line-height: 1.2;
+  color: var(--jade);
+  max-width: 6.5em;
+  min-height: 1.2em;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
 .tok.punct {
   padding-left: 0;
   padding-right: 0;
@@ -698,4 +711,70 @@ table.gloss td.zh {
   .page {
     padding: 16px 14px 70px;
   }
+}
+
+.card .meaning.dict {
+  margin-top: 6px;
+}
+.card .dict-entry + .dict-entry {
+  margin-top: 4px;
+}
+.dict-py {
+  color: var(--ink-soft);
+  font-size: 0.9em;
+  margin-right: 4px;
+}
+.card .phrase-hit {
+  margin-top: 3px;
+}
+.card .phrase-hit .zh {
+  font-family: var(--zh-font);
+  font-size: 1.1em;
+}
+
+.literal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 6px 0;
+}
+.literal .lit {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 9em;
+  text-align: center;
+}
+.literal .zh {
+  font-family: var(--zh-font);
+  font-size: 1.2em;
+}
+.literal .vi {
+  font-size: 0.85em;
+  color: var(--jade);
+  line-height: 1.2;
+}
+.literal-line {
+  margin: 6px 0;
+  font-style: italic;
+}
+.note.rule {
+  cursor: default;
+  border-radius: 6px;
+}
+.note.rule.active {
+  background: var(--amber-soft);
+}
+
+.classics {
+  margin-top: 32px;
+}
+.section-title {
+  font-size: 1.2rem;
+  margin: 0 0 4px;
+}
+.credits {
+  margin-top: 40px;
+  font-size: 0.8rem;
+  line-height: 1.5;
 }

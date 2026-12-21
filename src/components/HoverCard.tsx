@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { LookupResult } from '../../shared/api';
 import type { GlossaryEntry } from '../lib/db';
+import type { DictEntry } from '../lib/cvdict';
 import { KIND_LABEL, SOURCE_LABEL, type OfflineGloss } from '../lib/gloss';
+import { shortVi } from '../lib/literal';
 import { hanViet } from '../lib/hanviet';
 
 export interface Contextual {
@@ -17,6 +19,10 @@ interface Props {
   syllables: string[];
   offline: OfflineGloss | null;
   contextual: Contextual | null;
+  /** CVDICT entries for the word, best reading first. */
+  dictEntries: DictEntry[];
+  /** Longer dictionary phrases that include the word, e.g. 修炼成仙 around 修炼. */
+  phrases: { text: string; entries: DictEntry[] }[];
   claudeConfigured: boolean;
   authored: boolean;
   pinned: boolean;
@@ -85,7 +91,8 @@ export function HoverCard(props: Props) {
   }, [pinned, props.focusOnOpen]);
 
   const ctx = contextual?.status === 'done' ? contextual.result : undefined;
-  const meaningForSave = ctx?.meaningVi || offline?.vi || ownMeaning.trim();
+  const dictMeaning = props.dictEntries[0]?.defs.slice(0, 3).join('; ') ?? '';
+  const meaningForSave = ctx?.meaningVi || offline?.vi || dictMeaning || ownMeaning.trim();
   const shownPinyin = ctx?.pinyin || pinyin;
 
   return (
@@ -126,16 +133,40 @@ export function HoverCard(props: Props) {
         </div>
       )}
 
-      {!props.authored && (
+      {!props.authored && props.dictEntries.length > 0 && (
+        <div className="meaning dict" data-testid="dict-gloss">
+          <span className="src">{SOURCE_LABEL.cvdict}</span>
+          {props.dictEntries.slice(0, 2).map((e, i) => (
+            <div key={i} className="dict-entry">
+              {props.dictEntries.length > 1 && <span className="dict-py">{e.pinyin}</span>}
+              {e.defs.slice(0, 4).join('; ')}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!props.authored && props.phrases.length > 0 && (
+        <div className="section" data-testid="phrases-around">
+          <div className="faint">Cụm từ có chứa từ này</div>
+          {props.phrases.map((ph) => (
+            <div key={ph.text} className="phrase-hit">
+              <span lang="zh-CN" className="zh">
+                {ph.text}
+              </span>{' '}
+              <span className="dict-py">{ph.entries[0]?.pinyin}</span> {shortVi(ph.entries[0]?.defs.join('; ') ?? '', 60)}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!props.authored && (props.claudeConfigured || (!offline && !props.dictEntries.length)) && (
         <div className="section" data-testid="contextual">
           {!props.claudeConfigured ? (
-            <div className="faint">
-              {offline ? 'Nghĩa theo ngữ cảnh cần khóa API Claude (xem README).' : 'Chưa có nghĩa offline cho từ này. Nghĩa theo ngữ cảnh cần khóa API Claude (xem README).'}
-            </div>
+            <div className="faint">Chưa có nghĩa trong từ điển cho từ này. Xem âm Hán Việt ở trên, hoặc tự ghi nghĩa khi ghim thẻ.</div>
           ) : !contextual ? (
             <div className="faint">{pinned ? 'Đang chuẩn bị tra cứu…' : 'Giữ chuột hoặc bấm để tra theo ngữ cảnh.'}</div>
           ) : contextual.status === 'loading' ? (
-            <div className="loading">Claude đang tra theo ngữ cảnh…</div>
+            <div className="loading">AI đang tra theo ngữ cảnh…</div>
           ) : contextual.status === 'error' ? (
             <div>
               <div className="faint">{contextual.error}</div>

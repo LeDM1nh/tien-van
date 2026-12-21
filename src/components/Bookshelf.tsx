@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteBook, listBooks, type BookMeta } from '../lib/db';
 import { ImportError, importFile, importPasted } from '../lib/importers';
+import { CLASSIC_NOTE_VI } from '../../shared/classics';
+import { CLASSICS, classicBookId, installClassic } from '../lib/classics';
+import { CVDICT_CREDIT } from '../lib/cvdict';
 import { addImportedBook, installSample } from '../lib/library';
 import { SAMPLE_BOOK_ID } from '../sample/sample';
 import { useApp } from '../state';
@@ -21,6 +24,7 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
   const [drag, setDrag] = useState(false);
   const [openToc, setOpenToc] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [classicBusy, setClassicBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => setBooks(await listBooks()), []);
@@ -73,6 +77,20 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
   }
 
   const hasSample = books?.some((b) => b.id === SAMPLE_BOOK_ID);
+  const missingClassics = CLASSICS.filter((c) => !books?.some((b) => b.id === classicBookId(c.id)));
+
+  async function openClassic(id: string) {
+    const meta = CLASSICS.find((c) => c.id === id);
+    if (!meta) return;
+    setClassicBusy(id);
+    try {
+      await installClassic(meta);
+      onOpen(classicBookId(id));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Không tải được truyện.');
+      setClassicBusy(null);
+    }
+  }
 
   return (
     <div className="page">
@@ -227,6 +245,41 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
           )}
         </div>
       )}
+
+      {books !== null && missingClassics.length > 0 && (
+        <section className="classics" aria-label="Thư viện kinh điển">
+          <h2 className="section-title">Thư viện kinh điển</h2>
+          <p className="faint">{CLASSIC_NOTE_VI} Truyện chỉ được tải về (khoảng 1 MB) khi bạn mở lần đầu, sau đó đọc được offline.</p>
+          <div className="shelf">
+            {missingClassics.map((c) => (
+              <article className="book classic" key={c.id} data-testid="classic">
+                <div className="book-head">
+                  <h2 className="book-title">
+                    <span lang="zh-CN">{c.titleZh}</span> · {c.titleVi}
+                  </h2>
+                  <span className="faint">
+                    {c.authorVi} ({c.authorZh}) · {c.chapterCount} hồi
+                  </span>
+                </div>
+                <div className="faint">{c.blurbVi}</div>
+                <div className="book-actions">
+                  <button className="btn primary" disabled={!!classicBusy} onClick={() => openClassic(c.id)}>
+                    {classicBusy === c.id ? 'Đang tải…' : 'Mở truyện'}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <footer className="credits faint">
+        Nguồn dữ liệu: từ điển {CVDICT_CREDIT} (
+        <a href="https://github.com/ph0ngp/CVDICT" target="_blank" rel="noreferrer">
+          github.com/ph0ngp/CVDICT
+        </a>
+        ) · truyện kinh điển từ bản điện tử công cộng của Project Gutenberg · âm Hán Việt từ hanviet-pinyin-words · pinyin từ pinyin-pro. Chi tiết trong THIRD_PARTY_NOTICES.md.
+      </footer>
     </div>
   );
 }

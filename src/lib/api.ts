@@ -11,7 +11,7 @@ export class ApiFailure extends Error {
   }
 }
 
-const CLIENT_TIMEOUT_MS = 60_000;
+const CLIENT_TIMEOUT_MS = 130_000; // local models can be slow
 const inflight = new Map<string, Promise<unknown>>();
 const memory = new Map<string, unknown>();
 
@@ -21,7 +21,7 @@ export async function fetchStatus(): Promise<StatusResponse> {
     if (!r.ok) throw new Error();
     return (await r.json()) as StatusResponse;
   } catch {
-    return { configured: false, model: null };
+    return { configured: false, model: null, provider: null };
   }
 }
 

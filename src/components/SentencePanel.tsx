@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { AnalysisPhrase, AnalysisResult, AnalyzeRequest, Range } from '../../shared/api';
 import { analyze, ApiFailure } from '../lib/api';
+import type { Dictionary } from '../lib/cvdict';
 import { SOURCE_LABEL, type OfflineGloss } from '../lib/gloss';
+import { grammarNotes } from '../lib/grammar';
+import { hanViet } from '../lib/hanviet';
+import { literalParts, type LiteralPart } from '../lib/literal';
 import { segmentParagraph, type ForcedSpan, type Token } from '../lib/segment';
 import { speakMandarin } from '../lib/speech';
 
@@ -13,6 +17,7 @@ interface Props {
   localForced: ForcedSpan[];
   terms: string[];
   offlineGlossFor: (term: string) => OfflineGloss | null;
+  dict: Dictionary | null;
   onPhraseHover: (ranges: Range[] | null) => void;
   onSegments: (segments: NonNullable<AnalysisResult['segments']>) => void;
   onSavePhrase: (p: { term: string; pinyin: string; meaning: string; source: 'claude' | 'sample' | 'offline' }) => void;
@@ -74,10 +79,28 @@ export function SentencePanel(props: Props) {
     const forced = analysis?.segments
       ? analysis.segments.filter((s) => /\p{Script=Han}/u.test(s.text)).map((s) => ({ start: s.start, end: s.end, pinyin: s.pinyin || undefined }))
       : props.localForced;
-    return segmentParagraph(sentence, { forced, terms: props.terms });
-  }, [sentence, analysis, props.localForced, props.terms]);
+    return segmentParagraph(sentence, { forced, terms: props.terms, dict: state.kind === 'done' && state.source === 'sample' ? undefined : props.dict ?? undefined });
+  }, [sentence, analysis, props.localForced, props.terms, props.dict, state]);
 
-  const activeRanges = active !== null && analysis ? analysis.phrases[active]?.ranges ?? null : null;
+  const literal = useMemo(() => literalParts(tokens, props.offlineGlossFor, props.dict), [tokens, props.offlineGlossFor, props.dict]);
+  const rules = useMemo(() => grammarNotes(sentence, tokens), [sentence, tokens]);
+  const [hv, setHv] = useState('');
+  useEffect(() => {
+    let alive = true;
+    Promise.all(tokens.filter((t) => t.word).map((t) => hanViet(t.text, t.syllables))).then((parts) => alive && setHv(parts.filter(Boolean).join(' ')));
+    return () => {
+      alive = false;
+    };
+  }, [tokens]);
+  const [ruleActive, setRuleActive] = useState<number | null>(null);
+  const setRule = (i: number | null) => {
+    setRuleActive(i);
+    setActive(null);
+    props.onPhraseHover(i !== null ? rules[i].ranges : null);
+  };
+
+  const activeRanges =
+    active !== null && analysis ? analysis.phrases[active]?.ranges ?? null : ruleActive !== null ? rules[ruleActive]?.ranges ?? null : null;
   const setPhrase = (i: number | null) => {
     setActive(i);
     props.onPhraseHover(i !== null && analysis ? analysis.phrases[i].ranges : null);
@@ -136,7 +159,9 @@ export function SentencePanel(props: Props) {
         )}
       </div>
 
-      {state.kind === 'loading' && <p className="loading">Claude đang phân tích câu…</p>}
+      <LiteralView parts={literal} hv={hv} />
+
+      {state.kind === 'loading' && <p className="loading">AI đang phân tích câu…</p>}
       {state.kind === 'error' && (
         <div className="notice error" role="alert" style={{ marginTop: 12 }}>
           {state.message}
@@ -147,7 +172,29 @@ export function SentencePanel(props: Props) {
           </div>
         </div>
       )}
-      {state.kind === 'offline' && <OfflineView tokens={tokens} glossFor={props.offlineGlossFor} onSave={props.onSavePhrase} />}
+      {(state.kind === 'offline' || state.kind === 'error' || (analysis && analysis.notes.length === 0)) && rules.length > 0 && (
+        <>
+          <h2>
+            Ngữ pháp trong câu <span className="src">Tự động</span>
+          </h2>
+          {rules.map((n, i) => (
+            <div
+              className={`note rule${ruleActive === i ? ' active' : ''}`}
+              key={n.id}
+              tabIndex={0}
+              onPointerEnter={() => setRule(i)}
+              onPointerLeave={() => setRule(null)}
+              onFocus={() => setRule(i)}
+              onBlur={() => setRule(null)}
+              data-testid="grammar-note"
+            >
+              <b>{n.titleVi}</b>
+              {n.bodyVi}
+            </div>
+          ))}
+        </>
+      )}
+      {(state.kind === 'offline' || state.kind === 'error') && <WordList parts={literal} onSave={props.onSavePhrase} />}
 
       {analysis && (
         <>
@@ -228,45 +275,60 @@ function PhraseRow({ phrase, active, onEnter, onLeave, onSave }: { phrase: Analy
   );
 }
 
-function OfflineView({
-  tokens,
-  glossFor,
-  onSave,
-}: {
-  tokens: Token[];
-  glossFor: (t: string) => OfflineGloss | null;
-  onSave: Props['onSavePhrase'];
-}) {
-  const words = tokens.filter((t) => t.word);
+function LiteralView({ parts, hv }: { parts: LiteralPart[]; hv: string }) {
+  if (!parts.length) return null;
   return (
     <>
-      <div className="notice" style={{ marginTop: 12 }}>
-        Bản dịch tự nhiên và phân tích ngữ pháp theo ngữ cảnh cần khóa API Claude (xem README). Dưới đây là nghĩa từng từ từ dữ liệu offline.
+      <h2>
+        Dịch sát từng từ <span className="src">Từ điển · không theo ngữ cảnh</span>
+      </h2>
+      <div className="literal" data-testid="literal">
+        {parts.map((p) => (
+          <span className="lit" key={p.token.start}>
+            <span className="zh" lang="zh-CN">
+              {p.token.text}
+            </span>
+            <span className="vi">{p.gloss?.short ?? '?'}</span>
+          </span>
+        ))}
       </div>
-      <h2>Từng từ (offline)</h2>
+      <p className="literal-line" data-testid="literal-line">
+        {parts.map((p) => p.gloss?.short.replace(/^\[(.*)\]$/, '($1)') ?? p.token.text).join(' ')}
+      </p>
+      {hv && (
+        <p className="faint" data-testid="hanviet-line">
+          Âm Hán Việt: {hv}
+        </p>
+      )}
+      <p className="faint">Đây là nghĩa ghép theo trật tự tiếng Trung. Hãy đọc kèm ghi chú ngữ pháp để sắp lại cho đúng câu tiếng Việt.</p>
+    </>
+  );
+}
+
+function WordList({ parts, onSave }: { parts: LiteralPart[]; onSave: Props['onSavePhrase'] }) {
+  return (
+    <>
+      <h2>Nghĩa từng từ</h2>
       <ol className="phrases">
-        {words.map((t) => {
-          const g = glossFor(t.text);
-          return (
-            <li className="phrase" key={t.start}>
-              <span className="zh" lang="zh-CN">
-                {t.text}
-              </span>
-              <span className="label">{g ? SOURCE_LABEL[g.source] : 'chưa có nghĩa'}</span>
-              {g ? (
-                <button className="btn small" onClick={() => onSave({ term: t.text, pinyin: t.pinyin, meaning: g.vi, source: 'offline' })}>
-                  Lưu
-                </button>
-              ) : (
-                <span />
-              )}
-              <span className="meta">
-                <span className="p">{t.pinyin}</span>
-                {g ? ` · ${g.vi}` : ''}
-              </span>
-            </li>
-          );
-        })}
+        {parts.map(({ token: t, gloss: g }) => (
+          <li className="phrase" key={t.start}>
+            <span className="zh" lang="zh-CN">
+              {t.text}
+            </span>
+            <span className="label">{g ? SOURCE_LABEL[g.source] : 'chưa có nghĩa'}</span>
+            {g ? (
+              <button className="btn small" onClick={() => onSave({ term: t.text, pinyin: t.pinyin, meaning: g.full, source: 'offline' })} aria-label={`Lưu ${t.text} vào sổ từ`}>
+                Lưu
+              </button>
+            ) : (
+              <span />
+            )}
+            <span className="meta">
+              <span className="p">{t.pinyin}</span>
+              {g ? ` · ${g.full}` : ''}
+            </span>
+          </li>
+        ))}
       </ol>
     </>
   );

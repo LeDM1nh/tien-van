@@ -12,12 +12,13 @@ export interface OfflineGloss {
   source: GlossSource;
 }
 
-export const SOURCE_LABEL: Record<GlossSource | 'claude', string> = {
+export const SOURCE_LABEL: Record<GlossSource | 'claude' | 'cvdict', string> = {
   sample: 'Soạn sẵn',
   glossary: 'Thuật ngữ của bạn',
   vocab: 'Sổ từ',
-  offline: 'Từ điển offline',
-  claude: 'Claude · theo ngữ cảnh',
+  offline: 'Từ điển Tiên Văn',
+  cvdict: 'Từ điển CVDICT',
+  claude: 'AI · theo ngữ cảnh',
 };
 
 export const KIND_LABEL: Record<GlossaryEntry['kind'], string> = {

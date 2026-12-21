@@ -16,7 +16,7 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [status, setStatus] = useState<StatusResponse>({ configured: false, model: null });
+  const [status, setStatus] = useState<StatusResponse>({ configured: false, model: null, provider: null });
   const [vocab, setVocab] = useState<VocabEntry[]>([]);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
