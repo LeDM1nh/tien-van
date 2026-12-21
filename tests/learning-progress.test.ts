@@ -148,3 +148,16 @@ describe('backup and restore', () => {
     await expect(importBackup('{"format":"other"}')).rejects.toThrow(/sao lưu/);
   });
 });
+
+describe('traditional characters on import', () => {
+  it('converts traditional books to simplified and leaves simplified books unchanged', async () => {
+    const { simplifyIfTraditional } = await import('../src/lib/importers/script');
+    const trad = { title: '修煉', source: 'paste' as const, chapters: [{ title: '第一章 入門', paragraphs: ['他看見長老站在臺階上，手裡拿著一塊靈石。'] }] };
+    const r = await simplifyIfTraditional(trad);
+    expect(r.converted).toBe(true);
+    expect(r.book.title).toBe('修炼');
+    expect(r.book.chapters[0].paragraphs[0]).toBe('他看见长老站在台阶上，手里拿着一块灵石。');
+    const simp = { ...trad, chapters: [{ title: '第一章', paragraphs: ['他看见长老站在台阶上，手里拿着一块灵石。'] }] };
+    expect((await simplifyIfTraditional(simp)).converted).toBe(false);
+  });
+});

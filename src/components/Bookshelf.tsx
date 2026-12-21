@@ -5,6 +5,8 @@ import { CLASSIC_NOTE_VI } from '../../shared/classics';
 import { CLASSICS, classicBookId, installClassic } from '../lib/classics';
 import { CVDICT_CREDIT } from '../lib/cvdict';
 import { addImportedBook, installSample } from '../lib/library';
+import { simplifyIfTraditional } from '../lib/importers/script';
+import type { ImportedBook } from '../lib/importers';
 import { SAMPLE_BOOK_ID } from '../sample/sample';
 import { exportBackup, importBackup } from '../lib/backup';
 import { getKnownWords } from '../lib/db';
@@ -29,6 +31,14 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
   const [openToc, setOpenToc] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [classicBusy, setClassicBusy] = useState<string | null>(null);
+  const [toSimplified, setToSimplified] = useState(() => localStorage.getItem('tv-t2s') !== '0');
+
+  /** Add a book, converting traditional characters to simplified first when that option is on. */
+  async function addBook(raw: ImportedBook): Promise<{ book: ImportedBook; converted: boolean }> {
+    const r = toSimplified ? await simplifyIfTraditional(raw) : { book: raw, converted: false };
+    await addImportedBook(r.book);
+    return r;
+  }
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = useCallback(async () => setBooks(await listBooks()), []);
@@ -46,9 +56,8 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
     setBusy(true);
     try {
       for (const f of Array.from(files)) {
-        const book = await importFile(f);
-        await addImportedBook(book);
-        toast(`Đã thêm “${book.title}” (${book.chapters.length} chương)`);
+        const { book, converted } = await addBook(await importFile(f));
+        toast(`Đã thêm “${book.title}” (${book.chapters.length} chương)${converted ? ' · đã chuyển phồn thể sang giản thể' : ''}`);
       }
     } catch (e) {
       handleError(e);
@@ -62,11 +71,10 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
   async function importPaste() {
     setError(null);
     try {
-      const book = importPasted(pasteText, pasteTitle);
-      await addImportedBook(book);
+      const { book, converted } = await addBook(importPasted(pasteText, pasteTitle));
       setPasteText('');
       setPasteTitle('');
-      toast(`Đã thêm “${book.title}”`);
+      toast(`Đã thêm “${book.title}”${converted ? ' · đã chuyển phồn thể sang giản thể' : ''}`);
       refresh();
     } catch (e) {
       handleError(e);
@@ -121,6 +129,18 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
             Dán văn bản
           </button>
         </div>
+        <label className="check faint" style={{ margin: '6px 0' }}>
+          <input
+            type="checkbox"
+            checked={toSimplified}
+            data-testid="t2s"
+            onChange={(e) => {
+              setToSimplified(e.target.checked);
+              localStorage.setItem('tv-t2s', e.target.checked ? '1' : '0');
+            }}
+          />
+          Truyện chữ phồn thể (繁體) tự chuyển sang giản thể, để ngữ pháp, cấp HSK và tên riêng hoạt động đầy đủ
+        </label>
         {mode === 'file' ? (
           <div className="row">
             <input
