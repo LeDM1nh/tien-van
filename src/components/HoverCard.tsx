@@ -41,6 +41,7 @@ interface Props {
   hsk?: HskLevel;
   status?: WordStatus;
   onToggleKnown?: () => void;
+  onStrokes?: () => void;
   onPin: () => void;
   onClose: () => void;
   onSave: (meaning: string) => void;
@@ -299,6 +300,11 @@ export function HoverCard(props: Props) {
         <button className="btn small" onClick={props.onSpeak} aria-label="Nghe phát âm">
           Nghe
         </button>
+        {props.onStrokes && (
+          <button className="btn small" onClick={props.onStrokes} data-testid="open-strokes" title="Thứ tự nét và tập viết (cần mạng)">
+            Nét viết
+          </button>
+        )}
         {props.onToggleKnown && (
           <button className="btn small" onClick={props.onToggleKnown} aria-pressed={props.status === 'known'} data-testid="toggle-known" title="Từ đã biết sẽ không hiện pinyin (nếu bật chế độ đó) và được tính vào phần trăm hiểu chương">
             {props.status === 'known' ? 'Đã biết ✓' : 'Đã biết'}

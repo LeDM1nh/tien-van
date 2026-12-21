@@ -15,6 +15,7 @@ All are installed from npm; see each package for its full license text.
 | express | Local API server | MIT |
 | @anthropic-ai/sdk | Official Anthropic API client | MIT |
 | zod | Request/response validation | MIT |
+| hanzi-writer | Stroke-order animation and writing practice | MIT |
 | ts-fsrs | FSRS spaced-repetition scheduler for the notebook review | MIT |
 
 Word segmentation uses the browser's built-in `Intl.Segmenter` (ICU dictionary), so no extra
@@ -58,3 +59,11 @@ Built by `scripts/build-hsk.ts` from `complete.min.json` in Complete HSK Vocabul
 (https://github.com/drkameleon/complete-hsk-vocabulary, commit 7ac65bf1a6387d35f1ade478906172a19311c7f9),
 MIT License, Copyright (c) 2026 Yanis Zafirópulos. Only each word and its new-HSK (3.0) level are kept;
 the list's English meanings (from CC-CEDICT) are not copied. Level 7 stands for the combined 7–9 band.
+
+### Stroke data (not bundled)
+
+The stroke-order dialog downloads one file per character from `hanzi-writer-data`
+(https://github.com/chanind/hanzi-writer-data) through jsDelivr when a learner opens it. That data
+comes from Make Me a Hanzi (https://github.com/skishore/makemeahanzi), derived from fonts by Arphic
+Technology, and is licensed under the Arphic Public License. Tiên Văn does not copy or redistribute it,
+and credits it in the dialog.

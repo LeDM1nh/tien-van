@@ -1180,3 +1180,16 @@ table.gloss td.zh {
   margin-right: 8px;
   color: var(--ink-faint);
 }
+.stroke-dialog {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+}
+.stroke-box {
+  width: 220px;
+  height: 220px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  touch-action: none;
+}
