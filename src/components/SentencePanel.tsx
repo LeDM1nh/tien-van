@@ -6,6 +6,10 @@ import { SOURCE_LABEL, type OfflineGloss } from '../lib/gloss';
 import { grammarNotes } from '../lib/grammar';
 import { hanViet } from '../lib/hanviet';
 import { literalParts, type LiteralPart } from '../lib/literal';
+import { BASIC_POS, getPos, loadPos, type PosTable } from '../lib/pos';
+import { analyzeStructure } from '../lib/structure';
+import { machineTranslationState, prepareTranslator, translateZhVi, type MtState } from '../lib/translate';
+import { StructureView } from './StructureView';
 import { segmentParagraph, type ForcedSpan, type Token } from '../lib/segment';
 import { speakMandarin } from '../lib/speech';
 
@@ -84,6 +88,14 @@ export function SentencePanel(props: Props) {
 
   const literal = useMemo(() => literalParts(tokens, props.offlineGlossFor, props.dict), [tokens, props.offlineGlossFor, props.dict]);
   const rules = useMemo(() => grammarNotes(sentence, tokens), [sentence, tokens]);
+  const [pos, setPos] = useState<PosTable | null>(() => getPos());
+  useEffect(() => {
+    if (!pos) loadPos().then((p) => p && setPos(p));
+  }, [pos]);
+  const structure = useMemo(
+    () => analyzeStructure(tokens, { pos: pos ?? BASIC_POS, offline: props.offlineGlossFor, dict: props.dict }),
+    [tokens, pos, props.offlineGlossFor, props.dict],
+  );
   const [hv, setHv] = useState('');
   useEffect(() => {
     let alive = true;
@@ -158,6 +170,13 @@ export function SentencePanel(props: Props) {
           </span>
         )}
       </div>
+
+      <WholeSentence sentence={sentence} rough={structure.roughVi} aiTranslation={analysis?.translationVi ?? null} />
+
+      <h2>
+        Cấu trúc câu <span className="src">Tự động</span>
+      </h2>
+      <StructureView structure={structure} onHighlight={(ranges) => props.onPhraseHover(ranges)} />
 
       <LiteralView parts={literal} hv={hv} />
 
@@ -272,6 +291,64 @@ function PhraseRow({ phrase, active, onEnter, onLeave, onSave }: { phrase: Analy
         <span className="p">{phrase.pinyin}</span> · {phrase.glossVi}
       </span>
     </li>
+  );
+}
+
+function WholeSentence({ sentence, rough, aiTranslation }: { sentence: string; rough: string; aiTranslation: string | null }) {
+  const [mt, setMt] = useState<MtState | null>(null);
+  const [text, setText] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setText(null);
+    machineTranslationState().then((s) => {
+      if (!alive) return;
+      setMt(s);
+      if (s === 'available') translateZhVi(sentence).then((t) => alive && setText(t), () => {});
+    });
+    return () => {
+      alive = false;
+    };
+  }, [sentence]);
+
+  async function download() {
+    setBusy('Đang tải gói dịch Trung → Việt của Chrome…');
+    try {
+      await prepareTranslator((f) => setBusy(`Đang tải gói dịch… ${Math.round(f * 100)}%`));
+      setMt('available');
+      setText(await translateZhVi(sentence));
+      setBusy(null);
+    } catch {
+      setBusy('Chrome không tải được gói dịch này.');
+    }
+  }
+
+  return (
+    <div className="whole" data-testid="whole-sentence">
+      <h2>Nghĩa cả câu</h2>
+      {text && (
+        <p className="translation" data-testid="mt-translation">
+          {text} <span className="src">Dịch máy · Chrome trên thiết bị</span>
+        </p>
+      )}
+      {!text && (mt === 'downloadable' || mt === 'downloading') && (
+        <p>
+          <button className="btn small" onClick={download} disabled={!!busy}>
+            Dịch cả câu bằng Chrome (miễn phí, tải gói ngôn ngữ một lần)
+          </button>{' '}
+          {busy && <span className="faint">{busy}</span>}
+        </p>
+      )}
+      {!aiTranslation && (
+        <p className="rough" data-testid="rough-translation">
+          {rough} <span className="src">Dịch thô · tự sắp xếp, có thể chưa đúng</span>
+        </p>
+      )}
+      {mt === 'unsupported' && !aiTranslation && (
+        <p className="faint">Trình duyệt này chưa có bộ dịch tích hợp. Trên Chrome máy tính, bản dịch máy tự nhiên hơn sẽ hiện ở đây.</p>
+      )}
+    </div>
   );
 }
 

@@ -44,3 +44,9 @@ listed in `shared/classics.ts`. `scripts/build-classics.ts` removes the Project 
 footer and licence, as that licence requires for redistribution without the Project Gutenberg
 trademark, then converts the text to simplified characters, re-flows paragraphs and splits chapters.
 Project Gutenberg is not associated with this app.
+
+### Word classes (`public/data/pos/jieba-pos.txt.gz`)
+
+Built by `scripts/build-pos.ts` from `jieba/dict.txt` in jieba (https://github.com/fxsjy/jieba,
+commit 67fa2e36e72f69d9134b8a1037b83fbb070b9775), MIT License, Copyright (c) 2013 Sun Junyi. Only
+each word and a coarse version of its part-of-speech tag are kept.

@@ -127,3 +127,32 @@ describe('dictionary pass and supplementary characters', () => {
     for (const t of toks) expect(t.text).not.toMatch(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/);
   });
 });
+
+describe('sentence structure and rough translation', async () => {
+  const { analyzeStructure } = await import('../src/lib/structure');
+  const { BASIC_POS } = await import('../src/lib/pos');
+  const d = parseCedict(SAMPLE_DICT + '灵石 灵石 [ling2 shi2] /linh thạch/\n剑 剑 [jian4] /kiếm/\n师父 师父 [shi1 fu5] /sư phụ/\n山洞 山洞 [shan1 dong4] /hang núi/\n');
+  const { offlineGloss } = await import('../src/lib/gloss');
+  const ctx = { pos: BASIC_POS, dict: d, offline: (t: string) => offlineGloss(t, {}) };
+  const run = (s: string, forced: { start: number; end: number }[] = []) => analyzeStructure(segmentParagraph(s, { dict: d, forced }), ctx);
+  it('labels chunks and links them to the verb', () => {
+    const st = run('他在山洞里修炼。');
+    const roles = st.chunks.filter((c) => c.role !== 'punct').map((c) => `${c.text}:${c.role}`);
+    expect(roles).toEqual(['他:subject', '在山洞里:place', '修炼:verb']);
+    const verb = st.chunks.findIndex((c) => c.role === 'verb');
+    expect(st.relations.map((r) => [st.chunks[r.from].text, r.to === verb, r.labelVi])).toEqual([
+      ['他', true, 'ai / cái gì'],
+      ['在山洞里', true, 'ở đâu'],
+    ]);
+  });
+  it('moves place and 把 phrases after the verb in the rough translation', () => {
+    expect(run('他在山洞里修炼。').roughVi).toBe('Anh ấy tu luyện ở trong hang núi.');
+    expect(run('他把灵石放在玉台上。', [{ start: 2, end: 4 }]).roughVi).toMatch(/^Anh ấy đặt linh thạch ở /);
+  });
+  it('handles 的, 被, final 了 and V不V', () => {
+    const st = run('师父的剑被他拿走了。');
+    expect(st.chunks[0].inner).toMatchObject({ modifier: '师父的', head: '剑' });
+    expect(st.roughVi).toMatch(/^Kiếm của sư phụ bị anh ấy .* rồi\.$/);
+    expect(run('你去不去？').roughVi).toMatch(/có đi không\?$/);
+  });
+});
