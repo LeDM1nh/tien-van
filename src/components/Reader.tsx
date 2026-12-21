@@ -728,6 +728,14 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           return { char: c, pinyin: syl, hv: hvReady ? hanVietSync(c, [syl]) ?? '' : '', vi: dictEntriesFor(dict, c, syl)[0]?.defs.slice(0, 2).join('; ') ?? '' };
         })
       : [];
+  // Character-by-character Hán Việt for known multi-character words (修炼 = 修 tu + 炼 luyện).
+  const cardBreakdown =
+    cardTok && !cardChars.length && [...cardTok.text].filter((c) => /\p{Script=Han}/u.test(c)).length > 1
+      ? [...cardTok.text].map((c, i) => {
+          const syl = cardTok.syllables[i] ?? '';
+          return { char: c, pinyin: syl, hv: hvReady ? hanVietSync(c, [syl]) ?? '' : '', vi: dictEntriesFor(dict, c, syl)[0]?.defs[0] ?? '' };
+        })
+      : [];
   const cardPhrases =
     card && cardTok && !cardSample
       ? phrasesAround(tokensFor(card.p), tokensFor(card.p).indexOf(cardTok), dict).map((ph) => ({ text: ph.text, entries: dictEntriesFor(dict, ph.text) }))
@@ -1090,6 +1098,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           contextual={lookups[lookupKey(card)] ?? null}
           dictEntries={cardDict}
           chars={cardChars}
+          breakdown={cardBreakdown}
           isName={!!cardTok && names.has(cardTok.text) && !glossaryMap.has(cardTok.text)}
           phrases={cardPhrases}
           claudeConfigured={status.configured}

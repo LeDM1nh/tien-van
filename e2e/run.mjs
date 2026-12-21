@@ -348,6 +348,8 @@ await check('Uploaded book without AI: pinyin, dictionary glosses, literal trans
   const t = await card.innerText();
   assert(t.includes('zhǎnglǎo') && t.includes('trưởng lão'), `card: ${t}`);
   await page.waitForFunction(() => document.querySelector('[data-testid=hover-card]')?.textContent?.includes('CVDICT'), null, { timeout: 15000 });
+  const bd = await card.getByTestId('char-breakdown').innerText();
+  assert(/Trưởng/.test(bd) && /Lão/.test(bd), `character breakdown: ${bd}`);
   await page.mouse.move(5, 5);
   await dragSelect('他', '。', 1);
   await page.waitForSelector('[data-testid=sentence-panel] [data-testid=literal]');

@@ -27,6 +27,8 @@ interface Props {
   phrases: { text: string; entries: DictEntry[] }[];
   /** Per-character help when the dictionary doesn't know the word. */
   chars: { char: string; pinyin: string; hv: string; vi: string }[];
+  /** Hán Việt and meaning of each character of a known multi-character word. */
+  breakdown?: { char: string; pinyin: string; hv: string; vi: string }[];
   /** The word was recognised as a likely name. */
   isName: boolean;
   claudeConfigured: boolean;
@@ -159,6 +161,20 @@ export function HoverCard(props: Props) {
               {props.dictEntries.length > 1 && <span className="dict-py">{e.pinyin}</span>}
               {e.defs.slice(0, 4).join('; ')}
             </div>
+          ))}
+        </div>
+      )}
+
+      {props.breakdown && props.breakdown.length > 1 && props.breakdown.some((c) => c.hv) && (
+        <div className="breakdown" data-testid="char-breakdown" title="Âm Hán Việt và nghĩa của từng chữ">
+          {props.breakdown.map((c, i) => (
+            <span key={i} className="bd-char">
+              <span className="zh" lang="zh-CN">
+                {c.char}
+              </span>{' '}
+              <b>{titleCase(c.hv)}</b>
+              {c.vi && <span className="faint"> {shortVi(c.vi, 18)}</span>}
+            </span>
           ))}
         </div>
       )}

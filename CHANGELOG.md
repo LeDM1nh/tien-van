@@ -45,6 +45,11 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   it with its first sentence in the chapter as example) and **Đã biết**.
   *Why:* learning the handful of words that repeat most in a chapter before reading it makes the
   chapter much easier, like the vocabulary list Du Chinese shows before each lesson.
+- **Character breakdown in word cards.** Every multi-character word now shows each character's Hán Việt
+  reading and core meaning in one line (长老 = 长 Trưởng + 老 Lão). Before, this only appeared for words
+  the dictionary didn't know.
+  *Why:* for Vietnamese speakers Hán Việt is the strongest memory hook; seeing 修 tu + 炼 luyện makes 修炼
+  “tu luyện” obvious and helps guess new words made of known characters (like Pleco's Characters tab).
 - **Anki export.** “Xuất Anki” in Sổ từ writes a tab-separated file that Anki imports directly
   (File → Import): Hanzi, Pinyin, Meaning, the example sentence with the word in bold, the same
   sentence with the word blanked, and tags per book.
