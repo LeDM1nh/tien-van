@@ -1164,3 +1164,19 @@ table.gloss td.zh {
   line-height: 18px;
   text-align: center;
 }
+.breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 4px 0 2px;
+  font-size: 13px;
+}
+.breakdown .zh {
+  font-family: var(--zh-font);
+  font-size: 16px;
+}
+.bd-char + .bd-char::before {
+  content: '+';
+  margin-right: 8px;
+  color: var(--ink-faint);
+}
