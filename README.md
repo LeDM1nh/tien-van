@@ -52,6 +52,9 @@ hosting (see "Publishing as a website or phone app").
   thời gian, nơi chốn, trạng ngữ, 把/被 phrases, bổ ngữ) with arrows to the verb each chunk belongs to,
   shows what modifies what inside 的/之 phrases, and picks role-based meanings (在 = ở / đang, 了 = đã /
   rồi, 着 = đang, 过 = đã từng). Word classes come from jieba's dictionary plus a hand-written table.
+- **Từ vựng xây dựng:** a “Xây dựng” menu tab with 30 core characters and 72 building-site words
+  (materials, structure, machines, safety, drawings and units), each with pinyin, Hán Việt, HSK level,
+  Vietnamese meaning, audio, stroke order and a button to save it to the notebook.
 - **Thư viện theo cấp độ HSK:** real texts only, on shelves from easiest to hardest, each labelled with the
   HSK level whose words cover 85% of its text. Real news from Chinese Wikinews (CC BY, credited under every
   report): news headlines (HSK 4), short reports (HSK 5) and reports (HSK 6). Public-domain works:

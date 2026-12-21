@@ -542,6 +542,21 @@ await check('Notebook: daily FSRS review, Anki export, backup and restore', asyn
   await page.getByText(/Đã khôi phục \d+ truyện/).waitFor();
 });
 
+await check('Construction vocabulary page: own menu tab, search, Hán Việt, save to notebook', async () => {
+  await page.getByRole('button', { name: 'Xây dựng', exact: true }).click();
+  await page.getByTestId('cx-chars').waitFor();
+  assert((await page.getByTestId('cx-chars').locator('[data-testid=cx-word]').count()) >= 20, 'too few common characters');
+  await page.getByLabel('Tìm từ xây dựng').fill('cốt thép');
+  const card = page.locator('[data-testid=cx-word]').filter({ hasText: '钢筋' });
+  await card.waitFor();
+  assert((await page.locator('[data-testid=cx-word]').count()) === 1, 'search did not narrow to 钢筋');
+  await page.waitForFunction(() => document.querySelector('[data-testid=cx-word]')?.textContent?.includes('Hán Việt: cương cân'));
+  await card.getByRole('button', { name: 'Lưu' }).click();
+  await card.getByRole('button', { name: 'Đã lưu' }).waitFor();
+  await page.getByRole('button', { name: /^Sổ từ/ }).click();
+  await page.getByText('cốt thép, thép thanh').first().waitFor();
+});
+
 await check('Invalid file is explained in Vietnamese and nothing is lost', async () => {
   await page.getByRole('button', { name: 'Giá sách', exact: true }).click();
   await page.locator('[data-testid=book]').first().waitFor();
