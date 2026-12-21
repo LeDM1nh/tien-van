@@ -5,7 +5,7 @@ import type { Dictionary } from '../lib/cvdict';
 import { SOURCE_LABEL, type OfflineGloss } from '../lib/gloss';
 import { grammarNotes } from '../lib/grammar';
 import { hanViet } from '../lib/hanviet';
-import { literalParts, type LiteralPart } from '../lib/literal';
+import { literalParts, type LastResort, type LiteralPart } from '../lib/literal';
 import { BASIC_POS, getPos, loadPos, type PosTable } from '../lib/pos';
 import { analyzeStructure } from '../lib/structure';
 import { machineTranslationState, prepareTranslator, translateZhVi, type MtState } from '../lib/translate';
@@ -22,6 +22,7 @@ interface Props {
   terms: string[];
   offlineGlossFor: (term: string) => OfflineGloss | null;
   dict: Dictionary | null;
+  lastResort?: LastResort;
   onPhraseHover: (ranges: Range[] | null) => void;
   onSegments: (segments: NonNullable<AnalysisResult['segments']>) => void;
   onSavePhrase: (p: { term: string; pinyin: string; meaning: string; source: 'claude' | 'sample' | 'offline' }) => void;
@@ -86,15 +87,15 @@ export function SentencePanel(props: Props) {
     return segmentParagraph(sentence, { forced, terms: props.terms, dict: state.kind === 'done' && state.source === 'sample' ? undefined : props.dict ?? undefined });
   }, [sentence, analysis, props.localForced, props.terms, props.dict, state]);
 
-  const literal = useMemo(() => literalParts(tokens, props.offlineGlossFor, props.dict), [tokens, props.offlineGlossFor, props.dict]);
+  const literal = useMemo(() => literalParts(tokens, props.offlineGlossFor, props.dict, props.lastResort), [tokens, props.offlineGlossFor, props.dict, props.lastResort]);
   const rules = useMemo(() => grammarNotes(sentence, tokens), [sentence, tokens]);
   const [pos, setPos] = useState<PosTable | null>(() => getPos());
   useEffect(() => {
     if (!pos) loadPos().then((p) => p && setPos(p));
   }, [pos]);
   const structure = useMemo(
-    () => analyzeStructure(tokens, { pos: pos ?? BASIC_POS, offline: props.offlineGlossFor, dict: props.dict }),
-    [tokens, pos, props.offlineGlossFor, props.dict],
+    () => analyzeStructure(tokens, { pos: pos ?? BASIC_POS, offline: props.offlineGlossFor, dict: props.dict, lastResort: props.lastResort }),
+    [tokens, pos, props.offlineGlossFor, props.dict, props.lastResort],
   );
   const [hv, setHv] = useState('');
   useEffect(() => {

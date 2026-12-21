@@ -3,7 +3,7 @@
 import type { GlossaryEntry, VocabEntry } from './db';
 import { OFFLINE_DICT } from './dict';
 
-export type GlossSource = 'sample' | 'glossary' | 'vocab' | 'offline';
+export type GlossSource = 'sample' | 'glossary' | 'vocab' | 'offline' | 'name' | 'hanviet';
 
 export interface OfflineGloss {
   vi: string;
@@ -18,6 +18,8 @@ export const SOURCE_LABEL: Record<GlossSource | 'claude' | 'cvdict', string> = {
   vocab: 'Sổ từ',
   offline: 'Từ điển Tiên Văn',
   cvdict: 'Từ điển CVDICT',
+  name: 'Tên riêng (tự nhận biết)',
+  hanviet: 'Âm Hán Việt (đoán)',
   claude: 'AI · theo ngữ cảnh',
 };
 

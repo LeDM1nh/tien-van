@@ -4,7 +4,7 @@
 // patterns well and says so when it is unsure, but it is not a full parser.
 import type { Dictionary } from './cvdict';
 import type { OfflineGloss } from './gloss';
-import { shortVi, wordGloss } from './literal';
+import { glossOrGuess, shortVi, type LastResort } from './literal';
 import type { PosTable, WordClass } from './pos';
 import type { Token } from './segment';
 
@@ -73,6 +73,7 @@ interface Ctx {
   pos: PosTable;
   offline: (t: string) => OfflineGloss | null;
   dict: Dictionary | null;
+  lastResort?: LastResort;
 }
 
 const PLACE_P = new Set(['在', '于', '於', '从', '自', '到', '往', '朝', '沿', '由', '离']);
@@ -196,8 +197,10 @@ function gloss(t: Token, cls: WordClass, ctx: Ctx, final = false): string {
     const pick = (final ? s.final : undefined) ?? s[cls];
     if (pick !== undefined) return pick;
   }
-  const g = wordGloss(t.text, t.pinyin, ctx.offline, ctx.dict);
-  if (g) return shortVi(g.short.replace(/^\[.*\]$/, ''), 22);
+  let g = glossOrGuess(t, ctx.offline, ctx.dict, ctx.lastResort);
+  // In a sentence, an unknown word reads better as its Hán Việt (玉阶 → ngọc giai) than as glued character meanings.
+  if (g?.guess && ctx.lastResort) g = ctx.lastResort(t.text);
+  if (g) return shortVi(g.short.replace(/^\[(.*)\]$/, '$1'), 22) || t.text;
   return t.text;
 }
 
@@ -284,7 +287,11 @@ export function analyzeStructure(tokens: Token[], ctx: Ctx): Structure {
   const relations: Relation[] = [];
   const rough: string[] = [];
   let clauseStart = 0;
-  const cls = tokens.map((_, i) => classOf(tokens, i, ctx.pos));
+  // Names and the reader's own glossary terms are nouns, whatever the word list says (张 is also a measure word).
+  const cls = tokens.map((t, i) => {
+    const src = t.word ? ctx.offline(t.text)?.source : undefined;
+    return src === 'name' || src === 'glossary' ? 'n' : classOf(tokens, i, ctx.pos);
+  });
 
   const isBoundary = (t: Token) => !t.word && /[，,；;：:。！？!?…]/.test(t.text);
   for (let i = 0; i <= tokens.length; i++) {

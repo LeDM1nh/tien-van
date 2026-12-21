@@ -398,6 +398,39 @@ await check('Classic library: open 西游记 on demand, dictionary phrases, mean
   await page.waitForSelector('[data-testid=reader] .tok.w');
 });
 
+await check('Names and unknown words: Hán Việt names, per-character help, never a blank meaning', async () => {
+  await page.getByRole('button', { name: '← Giá sách' }).click();
+  await page.getByRole('tab', { name: 'Dán văn bản' }).click();
+  await page.getByPlaceholder('Tên truyện (không bắt buộc)').fill('Thử tên riêng');
+  await page.getByLabel('Văn bản tiếng Trung').fill('第一章 入门\n林风走进青云宗的山门。林风抬头一看，只见玉阶之上站着一位白发老者。\n张长老淡淡道：“你就是林风？”林风点头。青云宗的弟子都在后山修炼。');
+  await page.getByRole('button', { name: 'Thêm vào giá sách' }).click();
+  await page.locator('[data-testid=book]').filter({ hasText: 'Thử tên riêng' }).getByRole('button', { name: 'Bắt đầu đọc' }).click();
+  await page.waitForSelector('[data-testid=reader] .tok.w');
+  // Names stay whole even though no dictionary knows them.
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid=reader] .tok.w .hz')].some((e) => e.textContent === '林风'), null, { timeout: 15000 });
+  await page.getByTestId('toggle-vi').click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-testid=reader] .tok.w .vi')].some((e) => e.textContent.includes('Lâm Phong')), null, { timeout: 15000 });
+  const blank = await page.locator('[data-testid=reader] .tok.w').evaluateAll((els) => els.filter((e) => !e.querySelector('.vi')?.textContent.trim()).map((e) => e.querySelector('.hz').textContent));
+  assert(blank.length === 0, `words with no meaning: ${blank.join('|')}`);
+  await tok('林风').hover();
+  const card = page.locator('[data-testid=hover-card]');
+  await card.waitFor();
+  assert(/Tên riêng/i.test(await card.innerText()) && (await card.innerText()).includes('Lâm Phong'), `name card: ${await card.innerText()}`);
+  await page.mouse.move(5, 5);
+  await tok('玉阶').hover();
+  await page.getByTestId('unknown-word').waitFor();
+  const u = await page.getByTestId('unknown-word').innerText();
+  assert(u.includes('玉') && u.includes('Ngọc') && u.includes('阶'), `unknown-word card: ${u}`);
+  assert((await card.locator('a[href*="thivien"]').count()) === 1, 'no external dictionary link');
+  await page.mouse.move(5, 5);
+  await page.getByTestId('toggle-tr').click();
+  await page.waitForSelector('[data-testid=para-translation]');
+  const tr = (await page.locator('[data-testid=para-translation]').allInnerTexts()).join(' ');
+  assert(tr.includes('Trưởng lão Trương') && tr.includes('Lâm Phong') && tr.includes('Thanh Vân Tông'), `names missing from translation: ${tr}`);
+  await page.getByTestId('toggle-tr').click();
+  await page.getByTestId('toggle-vi').click();
+});
+
 await check('Invalid file is explained in Vietnamese and nothing is lost', async () => {
   await page.getByRole('button', { name: '← Giá sách' }).click();
   await page.locator('[data-testid=book]').first().waitFor();

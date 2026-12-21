@@ -18,7 +18,10 @@ import {
 import { loadDictionary, getDictionary, type Dictionary } from '../lib/cvdict';
 import { CULTIVATION_TERMS } from '../lib/dict';
 import { offlineGloss, type OfflineGloss } from '../lib/gloss';
-import { dictEntriesFor, phrasesAround, shortVi, wordGloss } from '../lib/literal';
+import { pinyin as pinyinPro } from 'pinyin-pro';
+import { hanVietSync, loadHanViet, titleCase } from '../lib/hanviet';
+import { dictEntriesFor, glossOrGuess, phrasesAround, shortVi, type LastResort } from '../lib/literal';
+import { detectNames } from '../lib/names';
 import { BASIC_POS, getPos, loadPos, type PosTable } from '../lib/pos';
 import { analyzeStructure } from '../lib/structure';
 import { machineTranslationState, prepareTranslator, translateZhVi } from '../lib/translate';
@@ -188,7 +191,16 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
 
   const isSample = !!(book?.sample && chapterIdx === 0 && chapter && chapter.paragraphs.every((t, i) => SAMPLE_PARAGRAPHS[i]?.text === t));
   const glossaryMap = useMemo(() => new Map(glossary.map((g) => [g.term, g])), [glossary]);
-  const terms = useMemo(() => [...new Set([...CULTIVATION_TERMS, ...glossary.map((g) => g.term)])], [glossary]);
+  // Likely names in this chapter (people, places, sects) that the dictionary doesn't know.
+  const names = useMemo(
+    () => (chapter && !isSample ? detectNames(chapter.paragraphs.join('\n'), dict, glossary.map((g) => g.term)) : new Map<string, 'person' | 'place'>()),
+    [chapter, isSample, dict, glossary],
+  );
+  const [hvReady, setHvReady] = useState(false);
+  useEffect(() => {
+    loadHanViet().then(() => setHvReady(true), () => {});
+  }, []);
+  const terms = useMemo(() => [...new Set([...CULTIVATION_TERMS, ...glossary.map((g) => g.term), ...names.keys()])], [glossary, names]);
   const termsKey = useMemo(() => terms.join('|'), [terms]);
 
   const tokensFor = useCallback(
@@ -213,27 +225,49 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   );
 
   const glossFor = useCallback(
-    (term: string): OfflineGloss | null => offlineGloss(term, { glossary: glossaryMap, vocab: vocabByTerm }),
-    [glossaryMap, vocabByTerm],
+    (term: string): OfflineGloss | null => {
+      const g = offlineGloss(term, { glossary: glossaryMap, vocab: vocabByTerm });
+      if (g) return g;
+      const kind = names.get(term);
+      if (!kind) return null;
+      const hv = hvReady ? hanVietSync(term, pinyinPro(term, { type: 'array' })) : null;
+      return {
+        vi: hv ? titleCase(hv) : '',
+        role: kind === 'person' ? 'Có thể là tên người. Bấm + Thuật ngữ để sửa cách gọi.' : 'Có thể là tên nơi chốn, môn phái. Bấm + Thuật ngữ để sửa cách gọi.',
+        source: 'name',
+      };
+    },
+    [glossaryMap, vocabByTerm, names, hvReady],
+  );
+
+  // Words no source knows still get their Hán Việt reading (never a blank).
+  const lastResort: LastResort = useCallback(
+    (term: string) => {
+      const syl = pinyinPro(term, { type: 'array' });
+      const hv = hvReady ? hanVietSync(term, syl) : null;
+      const reading = hv || syl.join(' ');
+      return { short: hv ? `[${hv}]` : reading, full: `Chưa có trong từ điển. Âm Hán Việt: ${hv || '—'} (pinyin ${syl.join(' ')}).`, source: 'hanviet' };
+    },
+    [hvReady],
   );
 
   // Rough Vietnamese for a paragraph, sentence by sentence, from the structure rules.
   const roughFor = useCallback(
     (p: number, sp: SentenceSpan): string => {
       const toks = tokensFor(p);
-      return analyzeStructure(toks.filter((t) => t.start >= sp.start && t.end <= sp.end), { pos: pos ?? BASIC_POS, offline: glossFor, dict }).roughVi;
+      return analyzeStructure(toks.filter((t) => t.start >= sp.start && t.end <= sp.end), { pos: pos ?? BASIC_POS, offline: glossFor, dict, lastResort }).roughVi;
     },
-    [tokensFor, pos, glossFor, dict],
+    [tokensFor, pos, glossFor, dict, lastResort],
   );
   const [trHover, setTrHover] = useState<{ p: number; start: number; end: number } | null>(null);
 
   // Short meaning under each word ("nghĩa dưới chữ"), from local data only.
   const viFor = useCallback(
     (t: Token): string | undefined => {
-      const g = wordGloss(t.text, t.pinyin, glossFor, dict);
+      const g = glossOrGuess(t, glossFor, dict, lastResort);
       return g ? shortVi(g.short, 14) : undefined;
     },
-    [glossFor, dict],
+    [glossFor, dict, lastResort],
   );
 
   // ---------- restore scroll position & track progress ----------
@@ -631,6 +665,14 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   const cardTok = card ? tokensFor(card.p).find((t) => t.start === card.s) : undefined;
   const cardSample = card ? sampleInfo(card.p, card.s) : null;
   const cardDict = cardTok && !cardSample ? dictEntriesFor(dict, cardTok.text, cardTok.pinyin) : [];
+  // Character-by-character help for words the dictionary doesn't know.
+  const cardChars =
+    cardTok && !cardSample && !cardDict.length && !glossaryMap.has(cardTok.text)
+      ? [...cardTok.text].map((c, i) => {
+          const syl = cardTok.syllables[i] ?? '';
+          return { char: c, pinyin: syl, hv: hvReady ? hanVietSync(c, [syl]) ?? '' : '', vi: dictEntriesFor(dict, c, syl)[0]?.defs.slice(0, 2).join('; ') ?? '' };
+        })
+      : [];
   const cardPhrases =
     card && cardTok && !cardSample
       ? phrasesAround(tokensFor(card.p), tokensFor(card.p).indexOf(cardTok), dict).map((ph) => ({ text: ph.text, entries: dictEntriesFor(dict, ph.text) }))
@@ -880,6 +922,8 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           offline={cardSample ? offlineGloss(cardTok.text, { sample: cardSample, glossary: glossaryMap }) : glossFor(cardTok.text)}
           contextual={lookups[lookupKey(card)] ?? null}
           dictEntries={cardDict}
+          chars={cardChars}
+          isName={!!cardTok && names.has(cardTok.text) && !glossaryMap.has(cardTok.text)}
           phrases={cardPhrases}
           claudeConfigured={status.configured}
           authored={!!cardSample}
@@ -920,6 +964,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           terms={isSample ? [] : terms}
           offlineGlossFor={glossFor}
           dict={dict}
+          lastResort={lastResort}
           onPhraseHover={(ranges) => setPhraseHL(ranges ? { p: panel.p, ranges: ranges.map(([s, e]) => [s + panel.sentence.start, e + panel.sentence.start] as Range) } : null)}
           onSegments={(segs) =>
             refine(

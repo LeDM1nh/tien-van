@@ -32,6 +32,12 @@ hosting (see "Publishing as a website or phone app").
 - **Phrase recognition:** after the browser's word segmenter, a dictionary pass keeps known phrases,
   idioms and names of 3+ characters together, joins ordinary two-character words that were split
   (只 + 见 → 只见), and splits unknown merges by longest match. Glossary terms always win.
+- **Names and unknown words:** character names, sects and places are detected in each chapter
+  (a common surname plus one or two characters, a sect or place suffix such as 宗/门/山/城, a name that
+  repeats, or a name before a title such as 张长老) and shown in Hán Việt (林风 → Lâm Phong,
+  青云宗 → Thanh Vân Tông), labelled "Tên riêng (tự nhận biết)". A word no dictionary knows shows the
+  Hán Việt and meaning of each character, links to thivien and Google Dịch, and "+ Thuật ngữ" saves
+  your own meaning for the whole book. No word is ever left without a meaning.
 - **Dịch sát từng từ:** the sentence panel shows a literal Vietnamese gloss for each word in Chinese
   order, the whole sentence glued together, and its Hán Việt reading.
 - **Ngữ pháp trong câu:** rule-based notes for common patterns: 把/将, 被, 还没…就, 一…就, 越…越,

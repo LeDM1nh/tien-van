@@ -5,14 +5,23 @@ type Conv = (s: string) => string;
 type GetHV = (word: string, pinyin: string[]) => string;
 
 let loader: Promise<{ conv: Conv; get: GetHV }> | null = null;
+let ready: { conv: Conv; get: GetHV } | null = null;
 function load() {
   if (!loader) {
-    loader = Promise.all([import('opencc-js/cn2t'), import('hanviet-pinyin-words')]).then(([cc, hv]) => ({
-      conv: (cc as unknown as { Converter: (o: { from: string; to: string }) => Conv }).Converter({ from: 'cn', to: 't' }),
-      get: (hv as unknown as { getHanviet: GetHV }).getHanviet,
-    }));
+    loader = Promise.all([import('opencc-js/cn2t'), import('hanviet-pinyin-words')]).then(([cc, hv]) => {
+      ready = {
+        conv: (cc as unknown as { Converter: (o: { from: string; to: string }) => Conv }).Converter({ from: 'cn', to: 't' }),
+        get: (hv as unknown as { getHanviet: GetHV }).getHanviet,
+      };
+      return ready;
+    });
   }
   return loader;
+}
+
+/** Start loading the Hán Việt data; resolves when hanVietSync can answer. */
+export function loadHanViet(): Promise<void> {
+  return load().then(() => undefined);
 }
 
 const TONE: Record<string, [string, number]> = {};
@@ -43,10 +52,21 @@ export function toNumbered(syl: string): string {
 
 const cache = new Map<string, string>();
 export async function hanViet(term: string, syllables: string[]): Promise<string> {
+  try {
+    await load();
+    return hanVietSync(term, syllables) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Same as hanViet, but synchronous: null until loadHanViet() has finished. */
+export function hanVietSync(term: string, syllables: string[]): string | null {
+  if (!ready) return null;
   const key = `${term}|${syllables.join(' ')}`;
   if (cache.has(key)) return cache.get(key)!;
   try {
-    const { conv, get } = await load();
+    const { conv, get } = ready;
     const han = [...term].filter((c) => /\p{Script=Han}/u.test(c)).join('');
     const trad = conv(han);
     if ([...trad].length !== syllables.length) return '';
@@ -62,4 +82,9 @@ export async function hanViet(term: string, syllables: string[]): Promise<string
   } catch {
     return '';
   }
+}
+
+/** "tôn ngộ không" → "Tôn Ngộ Không" (for names). */
+export function titleCase(s: string): string {
+  return s.replace(/(^|\s)(\p{L})/gu, (_m, sp: string, c: string) => sp + c.toUpperCase());
 }
