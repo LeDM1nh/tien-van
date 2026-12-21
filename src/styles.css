@@ -1086,23 +1086,34 @@ table.gloss td.zh {
   background: rgba(230, 186, 60, 0.8);
 }
 .top-new {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.top-new li {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--line);
 }
-.chip {
+.top-new .zh {
   font-family: var(--zh-font);
-  font-size: 17px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--paper-2);
-  border: 1px solid var(--line);
+  font-size: 19px;
+  color: var(--ink);
 }
-.chip small {
-  font-family: var(--ui-font);
-  font-size: 11px;
-  color: var(--ink-faint);
-  margin-left: 3px;
+.top-new .tn-meaning {
+  flex: 1;
+  min-width: 140px;
+  color: var(--ink);
+}
+.top-new .tn-actions {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
 }
 
 /* ---------- reviews, known words, backup ---------- */
