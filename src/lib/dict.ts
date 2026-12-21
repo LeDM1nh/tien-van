@@ -246,6 +246,10 @@ const RAW = `
 无|wú|không có
 未|wèi|chưa
 大喜|dàxǐ|mừng lớn, vô cùng vui mừng
+闻言|wényán|nghe vậy, nghe nói thế
+拜|bài|bái, lạy
+时辰|shíchen|canh giờ (2 tiếng)
+站|zhàn|đứng
 心想|xīnxiǎng|nghĩ thầm
 一|yī|một
 两|liǎng|hai

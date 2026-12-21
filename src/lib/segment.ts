@@ -143,6 +143,7 @@ export interface WordSet {
 }
 
 const MAX_PHRASE = 8;
+const SPLIT_CHARS = new Set('了的在是就也都把被着过和与给对从向又还不没'.split(''));
 const HAN_ONLY = /^\p{Script=Han}+$/u;
 
 type Range = { start: number; end: number; pinyin?: string; locked?: boolean };
@@ -166,13 +167,18 @@ export function applyDictionary(text: string, ranges: Range[], dict: WordSet): R
     const cps = [...s];
     const offs: number[] = [0];
     for (const c of cps) offs.push(offs[offs.length - 1] + c.length);
+    const pieces: Range[] = [];
     let i = 0;
     while (i < cps.length) {
       let len = Math.min(MAX_PHRASE, cps.length - i);
       while (len > 1 && !dict.has(cps.slice(i, i + len).join(''))) len--;
-      split.push({ start: r.start + offs[i], end: r.start + offs[i + len] });
+      pieces.push({ start: r.start + offs[i], end: r.start + offs[i + len] });
       i += len;
     }
+    // Only split when it finds a real word or a grammar character inside; otherwise keep the
+    // segment whole, which protects unknown names (林风) from being cut into single characters.
+    const useful = pieces.some((p) => [...text.slice(p.start, p.end)].length > 1 && p.end - p.start < s.length) || pieces.some((p) => SPLIT_CHARS.has(text.slice(p.start, p.end)));
+    split.push(...(useful ? pieces : [r]));
   }
   const out: Range[] = [];
   for (let i = 0; i < split.length; ) {

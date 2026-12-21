@@ -39,6 +39,13 @@ hosting (see "Publishing as a website or phone app").
   complements, 比, (快)要…了, paired connectives (虽然…但是, 因为…所以, 如果…就, 连…都 …), questions
   (吗, V不V) and classical particles (曰, 之, 乃, 其, 者, 矣, 乎…). Hovering a note highlights the words.
 - **Nghĩa dưới chữ:** a reader toggle that prints a short Vietnamese meaning under every word.
+- **Dịch cả câu:** a reader toggle that shows the whole paragraph in Vietnamese. In Chrome it uses the
+  browser's built-in on-device translator (free; Chrome downloads its Chinese→Vietnamese pack once).
+  In other browsers it shows a rough translation built by the structure rules, labelled as such.
+- **Cấu trúc câu:** the sentence panel splits each clause into chunks (chủ ngữ, động từ, tân ngữ,
+  thời gian, nơi chốn, trạng ngữ, 把/被 phrases, bổ ngữ) with arrows to the verb each chunk belongs to,
+  shows what modifies what inside 的/之 phrases, and picks role-based meanings (在 = ở / đang, 了 = đã /
+  rồi, 着 = đang, 过 = đã từng). Word classes come from jieba's dictionary plus a hand-written table.
 - **Thư viện kinh điển:** 西游记 Tây Du Ký, 三国演义 Tam Quốc Diễn Nghĩa, 水浒传 Thủy Hử and
   红楼梦 Hồng Lâu Mộng, from public-domain Project Gutenberg texts, converted to simplified characters
   and split into chapters (回). Each downloads (about 1 MB) only when opened.

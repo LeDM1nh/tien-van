@@ -19,6 +19,9 @@ import { loadDictionary, getDictionary, type Dictionary } from '../lib/cvdict';
 import { CULTIVATION_TERMS } from '../lib/dict';
 import { offlineGloss, type OfflineGloss } from '../lib/gloss';
 import { dictEntriesFor, phrasesAround, shortVi, wordGloss } from '../lib/literal';
+import { BASIC_POS, getPos, loadPos, type PosTable } from '../lib/pos';
+import { analyzeStructure } from '../lib/structure';
+import { machineTranslationState, prepareTranslator, translateZhVi } from '../lib/translate';
 import { segmentParagraph, type ForcedSpan, type Token } from '../lib/segment';
 import { speakMandarin } from '../lib/speech';
 import { chapterReview, saveWord, type ReviewItem } from '../lib/vocab';
@@ -102,6 +105,11 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   const [zhSize, setZhSize] = useState(() => Number(localStorage.getItem('tv-zh-size')) || 26);
   const [dict, setDict] = useState<Dictionary | null>(() => getDictionary());
   const [showVi, setShowVi] = useState(() => localStorage.getItem('tv-show-vi') === '1');
+  const [showTr, setShowTr] = useState(() => localStorage.getItem('tv-show-tr') === '1');
+  const [pos, setPos] = useState<PosTable | null>(() => getPos());
+  useEffect(() => {
+    if (showTr && !pos) loadPos().then((p) => p && setPos(p));
+  }, [showTr, pos]);
 
   useEffect(() => {
     let alive = true;
@@ -207,6 +215,19 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   const glossFor = useCallback(
     (term: string): OfflineGloss | null => offlineGloss(term, { glossary: glossaryMap, vocab: vocabByTerm }),
     [glossaryMap, vocabByTerm],
+  );
+
+  // Rough Vietnamese for a paragraph, sentence by sentence, from the structure rules.
+  const roughFor = useCallback(
+    (p: number): string => {
+      if (!chapter) return '';
+      const toks = tokensFor(p);
+      return splitSentences(chapter.paragraphs[p])
+        .map((sp) => analyzeStructure(toks.filter((t) => t.start >= sp.start && t.end <= sp.end), { pos: pos ?? BASIC_POS, offline: glossFor, dict }).roughVi)
+        .filter(Boolean)
+        .join(' ');
+    },
+    [chapter, tokensFor, pos, glossFor, dict],
   );
 
   // Short meaning under each word ("nghĩa dưới chữ"), from local data only.
@@ -637,6 +658,21 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
         <span className="row" style={{ marginLeft: 'auto' }}>
           <button
             className="btn small"
+            aria-pressed={showTr}
+            title="Hiện nghĩa tiếng Việt của cả câu dưới mỗi đoạn"
+            onClick={() => {
+              const on = !showTr;
+              // Chrome may need to download its translation pack; that has to start from a click.
+              if (on) prepareTranslator().catch(() => {});
+              setShowTr(on);
+              localStorage.setItem('tv-show-tr', on ? '1' : '0');
+            }}
+            data-testid="toggle-tr"
+          >
+            {showTr ? 'Ẩn dịch cả câu' : 'Dịch cả câu'}
+          </button>
+          <button
+            className="btn small"
             aria-pressed={showVi}
             title="Hiện nghĩa tiếng Việt ngắn dưới mỗi từ"
             onClick={() => {
@@ -775,7 +811,11 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           }}
         >
           {pageParas.map((p) => (
-            <Paragraph key={p} index={p} tokens={tokensFor(p)} viFor={showVi ? viFor : undefined} focusStart={focus ? (focus.p === p ? focus.s : -1) : p === pageParas[0] ? firstWordStart(p) : -1} />
+            <div key={p}>
+              <Paragraph index={p} tokens={tokensFor(p)} viFor={showVi ? viFor : undefined} focusStart={focus ? (focus.p === p ? focus.s : -1) : p === pageParas[0] ? firstWordStart(p) : -1} />
+              {showTr && !isSample && <ParagraphTranslation text={chapter.paragraphs[p]} rough={() => roughFor(p)} />}
+              {showTr && isSample && <p className="para-tr">{SAMPLE_PARAGRAPHS[p].sentences.map((s) => s.analysis.translationVi).join(' ')} <span className="src">Soạn sẵn</span></p>}
+            </div>
           ))}
         </div>
 
@@ -880,5 +920,26 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
 
       {review && <ReviewDialog items={review} onClose={() => setReview(null)} onDone={refreshVocab} />}
     </div>
+  );
+}
+
+/** Whole-paragraph Vietnamese: Chrome's on-device translator when available, otherwise the rough rule-based one. */
+function ParagraphTranslation({ text, rough }: { text: string; rough: () => string }) {
+  const [mt, setMt] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setMt(null);
+    machineTranslationState().then((s) => {
+      if (alive && s === 'available') translateZhVi(text).then((t) => alive && setMt(t), () => {});
+    });
+    return () => {
+      alive = false;
+    };
+  }, [text]);
+  const r = mt ? '' : rough();
+  return (
+    <p className="para-tr" data-testid="para-translation">
+      {mt ?? r} <span className="src">{mt ? 'Dịch máy · Chrome' : 'Dịch thô · có thể chưa đúng'}</span>
+    </p>
   );
 }

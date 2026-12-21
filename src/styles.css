@@ -778,3 +778,128 @@ table.gloss td.zh {
   font-size: 0.8rem;
   line-height: 1.5;
 }
+
+.whole .rough {
+  margin: 4px 0;
+}
+.whole .src,
+.translation .src {
+  margin-left: 4px;
+}
+.structure {
+  margin: 4px 0 8px;
+}
+.clause {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+.clause .arcs {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--ink-soft);
+  pointer-events: none;
+  overflow: visible;
+}
+.clause .arcs marker path {
+  fill: var(--ink-soft);
+}
+.clause .arcs text {
+  font-size: 10px;
+  fill: var(--ink-soft);
+}
+.clause .arc.on {
+  color: var(--jade);
+}
+.clause .arc.on text {
+  fill: var(--jade);
+  font-weight: 600;
+}
+.chunk {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.12));
+  border-top: 3px solid var(--role, var(--ink-soft));
+  border-radius: 6px;
+  padding: 3px 7px 4px;
+  max-width: 11em;
+  text-align: center;
+  cursor: default;
+  outline: none;
+}
+.chunk.on,
+.chunk:focus-visible {
+  background: var(--amber-soft);
+}
+.chunk-role {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--role, var(--ink-soft));
+  font-weight: 600;
+}
+.chunk-zh {
+  font-family: var(--zh-font);
+  font-size: 1.15em;
+  white-space: nowrap;
+}
+.chunk-vi {
+  font-size: 0.8em;
+  color: var(--ink-soft);
+  line-height: 1.2;
+}
+.role-subject { --role: #2f6fb0; }
+.role-verb, .role-predicate { --role: #b4472f; }
+.role-object, .role-ba { --role: #a8741a; }
+.role-time { --role: #7a4fb0; }
+.role-place { --role: #2b8a7e; }
+.role-adverb, .role-complement { --role: #6b7280; }
+.role-bei, .role-partner { --role: #b03f7a; }
+.role-particle, .role-connector, .role-other { --role: #8a8a8a; }
+.relations {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  font-size: 0.88em;
+}
+.relations li {
+  padding: 1px 0;
+}
+.relations li.on {
+  color: var(--jade);
+}
+.role-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--role);
+  margin-right: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  .role-subject { --role: #7fb2e6; }
+  .role-verb, .role-predicate { --role: #ef8f78; }
+  .role-object, .role-ba { --role: #e0b35a; }
+  .role-time { --role: #b799e6; }
+  .role-place { --role: #6cc7b9; }
+  .role-bei, .role-partner { --role: #e08ab7; }
+}
+
+.para-tr {
+  margin: calc(var(--zh-size) * -0.5) 0 calc(var(--zh-size) * 0.9);
+  padding: 6px 10px;
+  border-left: 3px solid var(--jade-soft);
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+.para-tr .src {
+  font-size: 0.75em;
+  margin-left: 4px;
+}
