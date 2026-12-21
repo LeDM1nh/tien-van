@@ -50,8 +50,8 @@ export function difficultyLabel(level: number): string {
 /** Shelves of the library, easiest first. */
 export const LEVEL_BANDS: { id: string; titleVi: string; noteVi: string; levels: number[] }[] = [
   { id: 'beginner', titleVi: 'Mới bắt đầu · HSK 1–2', noteVi: 'Câu ngắn, từ cơ bản. Đọc được sau vài tháng học.', levels: [1, 2] },
-  { id: 'elementary', titleVi: 'Sơ cấp · HSK 3–4', noteVi: 'Truyện ngắn có hội thoại, ít từ khó.', levels: [3, 4] },
-  { id: 'intermediate', titleVi: 'Trung cấp · HSK 5–6', noteVi: 'Văn hiện đại thật, cần tra từ khá thường xuyên.', levels: [5, 6] },
+  { id: 'elementary', titleVi: 'Sơ cấp · HSK 3–4', noteVi: 'Câu ngắn, ít từ khó: tiêu đề tin tức và văn bản ngắn.', levels: [3, 4] },
+  { id: 'intermediate', titleVi: 'Trung cấp · HSK 5–6', noteVi: 'Tin tức và văn hiện đại thật, cần tra từ khá thường xuyên.', levels: [5, 6] },
   { id: 'advanced', titleVi: 'Cao cấp · HSK 7–9', noteVi: 'Văn học hiện đại kinh điển (đầu thế kỷ 20), nhiều từ văn viết.', levels: [7] },
   { id: 'classical', titleVi: 'Văn cổ · trên HSK', noteVi: 'Bạch thoại thời Minh–Thanh pha văn ngôn. Rất khó, kể cả với người bản ngữ.', levels: [8] },
 ];

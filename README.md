@@ -52,12 +52,15 @@ hosting (see "Publishing as a website or phone app").
   thời gian, nơi chốn, trạng ngữ, 把/被 phrases, bổ ngữ) with arrows to the verb each chunk belongs to,
   shows what modifies what inside 的/之 phrases, and picks role-based meanings (在 = ở / đang, 了 = đã /
   rồi, 着 = đang, 过 = đã từng). Word classes come from jieba's dictionary plus a hand-written table.
-- **Thư viện theo cấp độ HSK:** real public-domain works only, on shelves from easiest to hardest, each
-  labelled with the HSK level whose words cover 85% of its text: 郁达夫 沉沦 (HSK 6); 鲁迅 呐喊 and 朝花夕拾,
+- **Thư viện theo cấp độ HSK:** real texts only, on shelves from easiest to hardest, each labelled with the
+  HSK level whose words cover 85% of its text. Real news from Chinese Wikinews (CC BY, credited under every
+  report): news headlines (HSK 4), short reports (HSK 5) and reports (HSK 6). Public-domain works:
+  郁达夫 沉沦 (HSK 6); 鲁迅 呐喊 and 朝花夕拾,
   刘鹗 老残游记 (HSK 7–9); 西游记 Tây Du Ký, 三国演义 Tam Quốc Diễn Nghĩa, 水浒传 Thủy Hử and 红楼梦 Hồng Lâu
   Mộng (beyond HSK). All from Project Gutenberg, converted to simplified characters; each downloads only
   when opened. `npx tsx scripts/build-library.ts <gutenberg-clones>` rebuilds the later works and checks
-  every recorded level.
+  every recorded level; `NODE_USE_ENV_PROXY=1 npx tsx scripts/build-news.ts <cache-dir>` rebuilds the news
+  from the pinned Wikinews revisions.
 
 Dictionary meanings are not contextual: they list what a word can mean, and the grammar notes help put
 the pieces in Vietnamese order. For natural whole-sentence translations, add an AI below.

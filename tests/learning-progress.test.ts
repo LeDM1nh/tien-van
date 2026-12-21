@@ -175,10 +175,36 @@ describe('library by HSK level', () => {
       expect(textDifficulty(book.chapters.flatMap((c: { paragraphs: string[] }) => c.paragraphs), hsk).level, w.id).toBe(w.level);
       const all = JSON.stringify(book.chapters);
       if (['nahan', 'zhaohua', 'chenlun', 'laocan'].includes(w.id)) expect(all, w.id).not.toMatch(/Gutenberg|□注释|打字：|[\u3041-\u3096]|<img/);
+      if (w.kind === 'news') {
+        expect(all, w.id).not.toMatch(/\{\{|\}\}|\[\[|<ref|thumb\||[A-Za-z]+px/);
+        for (const c of book.chapters) expect(c.paragraphs.at(-1), w.id).toMatch(/^— Nguồn: (?=.*Wikinews)(?=.*CC BY)(?=.*oldid=\d+)/);
+      }
       expect(LEVEL_BANDS.some((b) => b.levels.includes(w.level)), w.id).toBe(true);
     }
-    // Real works only: every entry has a Project Gutenberg source.
-    for (const w of LIBRARY) expect(w.gutenbergId, w.id).toBeGreaterThan(0);
+    // Real works only: public-domain books from Project Gutenberg, or Wikinews reports pinned by revision.
+    for (const w of LIBRARY) {
+      if (w.kind === 'news') expect((w as { articles?: { revid: number }[] }).articles?.every((a) => a.revid > 0), w.id).toBe(true);
+      else expect(w.gutenbergId, w.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('cleans Wikinews wikitext into paragraphs', async () => {
+    const { cleanWikinews } = await import('../scripts/build-news');
+    const raw = [
+      '{{Infobox|a={{nested|b}}}}{{date|2024年2月2日}}',
+      "'''东京'''2月1日电，[[JR东日本]]一列[[列车|火车]]开着门发车。<ref>{{source|url=x}}</ref>",
+      '[[File:Train.jpg|thumb|left|350px|车掌[[确认]]安全]]',
+      '=== 没有人受伤 ===',
+      '列车晚点45秒，{{w|北陆本线|北陆线}}也曾发生。[https://example.com 报道]',
+      '== 消息來源 ==',
+      '*{{source|url=https://example.com|title=新闻}}',
+      '[[Category:交通]]',
+    ].join('\n');
+    expect(cleanWikinews(raw)).toEqual({
+      date: '2024年2月2日',
+      paragraphs: ['东京2月1日电，JR东日本一列火车开着门发车。', '没有人受伤', '列车晚点45秒，北陆线也曾发生。报道'],
+    });
+    expect(cleanWikinews('没有日期的页面')).toBeNull();
   });
 
   it('rates simple text easier than literary text', async () => {
