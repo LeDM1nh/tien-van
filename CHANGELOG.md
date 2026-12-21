@@ -76,20 +76,23 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   *Why:* the grammar notes, HSK levels, name detection and glossaries all work on simplified text, and
   many web novels are published in traditional characters.
 
-- **Library grouped by HSK level, with modern and beginner works.** The bookshelf's library is now
+- **Library grouped by HSK level, with more real works.** The bookshelf's library is now
   “Thư viện theo cấp độ HSK”, in shelves from easiest to hardest: Mới bắt đầu (HSK 1–2), Sơ cấp (HSK 3–4),
-  Trung cấp (HSK 5–6), Cao cấp (HSK 7–9) and Văn cổ (beyond HSK). Each work shows its level, computed
-  from its own text: the lowest HSK level whose words cover at least 85% of the running words
-  (`src/lib/difficulty.ts`). New works:
-  - three original graded stories written for Tiên Văn, with a cultivation theme: 小明上山 (HSK 2),
-    会飞的剑 (HSK 3) and 山门里的第一年 (HSK 4);
-  - Lu Xun's 呐喊 (1923, 15 stories incl. 故乡, 孔乙己, 阿Q正传) and 朝花夕拾 (1928), public domain in
-    Vietnam, China and the USA, from Project Gutenberg; a later editor's notes were removed.
-  Uploaded books also get an estimated level badge on the shelf. Requested by Minh on 2026-12-21.
+  Trung cấp (HSK 5–6), Cao cấp (HSK 7–9) and Văn cổ (beyond HSK). Empty shelves are hidden. Each work
+  shows its level, computed from its own text: the lowest HSK level whose words cover at least 85% of the
+  running words (`src/lib/difficulty.ts`). Four real, public-domain works were added, all from Project
+  Gutenberg via the GITenberg mirrors:
+  - 郁达夫 Yu Dafu, 沉沦 (1921) — HSK 6, the easiest real work found;
+  - 鲁迅 Lu Xun, 呐喊 (1923, incl. 故乡, 孔乙己, 阿Q正传) and 朝花夕拾 (1928) — HSK 7–9;
+  - 刘鹗 Liu E, 老残游记 (1907) — HSK 7–9, much easier than the four classics.
+  The notes a later editor appended to the Lu Xun stories were removed, since they are not the author's
+  text. Uploaded books also get an estimated level badge. Requested by Minh on 2026-12-21, who asked for
+  real works only: an earlier version of this change had three AI-written beginner stories, which were
+  removed.
   *Why:* the four Ming–Qing classics are beyond HSK 9 (their HSK 1–9 words cover only 67–80% of the
-  text) and too hard for learners; beginners had nothing to read. Ordering by level lets a learner pick
-  the next step up, as Du Chinese and graded readers do. The HSK 5–6 shelf stays hidden until there is a
-  freely licensed text at that level; uploaded web novels usually land there.
+  text); ordering by level lets a learner start with the easiest real book and step up. No real
+  public-domain literature was found below HSK 6, so the beginner shelves stay empty; learners can upload
+  their own texts, which get a level too.
 
 ### Changed
 

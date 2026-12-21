@@ -4,7 +4,7 @@ import { ImportError, importFile, importPasted } from '../lib/importers';
 import { LIBRARY, classicBookId, installClassic } from '../lib/classics';
 import { LEVEL_BANDS, difficultyLabel } from '../lib/difficulty';
 
-const UNIT = { classic: 'hồi', modern: 'bài', graded: 'chương' } as const;
+const UNIT = { classic: 'hồi', modern: 'phần' } as const;
 import { CVDICT_CREDIT } from '../lib/cvdict';
 import { addImportedBook, installSample } from '../lib/library';
 import { simplifyIfTraditional } from '../lib/importers/script';
@@ -304,7 +304,7 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
                               {difficultyLabel(c.level)}
                             </span>
                             {c.authorVi}
-                            {c.kind !== 'graded' && <> ({c.authorZh})</>}
+                            {` (${c.authorZh})`}
                             {c.year ? ` · ${c.year}` : ''} · {c.chapterCount} {UNIT[c.kind ?? 'classic']}
                           </span>
                         </div>
@@ -328,8 +328,9 @@ export function Bookshelf({ onOpen, onGlossary }: Props) {
             );
           })}
           <p className="faint">
-            Truyện cấp thấp do Tiên Văn soạn riêng cho người mới học. Lỗ Tấn và bốn bộ truyện kinh điển là văn bản công cộng (public domain) từ Project
-            Gutenberg, đã chuyển sang chữ giản thể; với Lỗ Tấn, phần chú thích của nhà xuất bản đời sau đã được bỏ.
+            Toàn bộ là tác phẩm thật, thuộc phạm vi công cộng (public domain), lấy từ Project Gutenberg và đã chuyển sang chữ giản thể; phần chú thích do
+            nhà xuất bản đời sau thêm vào đã được bỏ. Văn học thật hầu như không có tác phẩm dưới HSK 6, nên chưa có kệ cho người mới bắt đầu: hãy tải
+            truyện của bạn lên, Tiên Văn sẽ ước tính cấp độ.
           </p>
         </section>
       )}

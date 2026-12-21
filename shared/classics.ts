@@ -3,8 +3,8 @@
 
 export interface ClassicMeta {
   id: string;
-  /** classic = Ming–Qing novel, modern = early 20th-century public-domain literature, graded = original story written for Tiên Văn. */
-  kind?: 'classic' | 'modern' | 'graded';
+  /** classic = Ming–Qing novel, modern = early 20th-century public-domain literature. */
+  kind?: 'classic' | 'modern';
   titleZh: string;
   titleVi: string;
   authorZh: string;
@@ -81,10 +81,38 @@ export const CLASSICS: (ClassicMeta & { gutenbergId: number; sourceRepo: string;
 ];
 
 /**
- * Modern public-domain works. Lu Xun (1881–1936) is in the public domain in Vietnam and China (life + 50
- * years) and these books were first published before 1931, so they are public domain in the USA too.
+ * Later public-domain works, all real published books from Project Gutenberg. Their authors died more than
+ * 50 years ago (public domain in Vietnam and China) and the books were first published before 1931
+ * (public domain in the USA). `split` says how build-library.ts finds the chapters: at the listed
+ * `titles` (each a line of its own; `firstBefore` inserts the first title before that line when the
+ * edition has no heading for it), or at 第…回 headings.
  */
-export const MODERN: (ClassicMeta & { gutenbergId: number; sourceRepo: string; sourceCommit: string; titles: string[] })[] = [
+export const MODERN: (ClassicMeta & {
+  gutenbergId: number;
+  sourceRepo: string;
+  sourceCommit: string;
+  split: 'titles' | 'hui';
+  titles?: string[];
+  firstBefore?: string;
+})[] = [
+  {
+    id: 'chenlun',
+    kind: 'modern',
+    titleZh: '沉沦',
+    titleVi: 'Trầm luân',
+    authorZh: '郁达夫',
+    authorVi: 'Úc Đạt Phu',
+    blurbVi: 'Truyện vừa nổi tiếng (1921) về một du học sinh Trung Quốc cô đơn, trầm uất ở Nhật Bản. Văn bạch thoại hiện đại, câu tương đối dễ hơn Lỗ Tấn.',
+    chapterCount: 8,
+    level: 6,
+    year: 1921,
+    gutenbergId: 27636,
+    sourceRepo: 'https://github.com/GITenberg/--_27636',
+    sourceCommit: '04caf768ce66166795d7bbaa2a876ff3251882f9',
+    split: 'titles',
+    titles: ['一', '二', '三', '四', '五', '六', '七', '八'],
+    firstBefore: '他近來覺得孤冷得可憐',
+  },
   {
     id: 'nahan',
     kind: 'modern',
@@ -99,6 +127,7 @@ export const MODERN: (ClassicMeta & { gutenbergId: number; sourceRepo: string; s
     gutenbergId: 27166,
     sourceRepo: 'https://github.com/GITenberg/--_27166',
     sourceCommit: 'a46bd11915390c86901785379c332b90232c1da0',
+    split: 'titles',
     titles: ['《吶喊》自序', '一件小事', '狂人日記', '鴨的喜劇', '端午節', '故鄉', '孔乙己', '藥', '阿Q正傳', '兔和貓', '社戲', '風波', '頭發的故事', '明天', '白光'],
   },
   {
@@ -115,52 +144,29 @@ export const MODERN: (ClassicMeta & { gutenbergId: number; sourceRepo: string; s
     gutenbergId: 25271,
     sourceRepo: 'https://github.com/GITenberg/----_25271',
     sourceCommit: 'ea2c909233573b4d2464ac08710b05bc1dc155cd',
+    split: 'titles',
     titles: ['小引', '狗·貓·鼠', '阿長與山海經', '《二十四孝圖》', '五猖會', '無常', '瑣記', '藤野先生', '范愛農', '后記'],
   },
-];
-
-/** Short graded stories written for Tiên Văn (content/graded/*.txt), original work in this repository. */
-export const GRADED: (ClassicMeta & { file: string })[] = [
   {
-    id: 'graded-xiaoming',
-    kind: 'graded',
-    titleZh: '小明上山',
-    titleVi: 'Tiểu Minh lên núi',
-    authorZh: '仙文',
-    authorVi: 'Tiên Văn (truyện soạn cho người mới học)',
-    blurbVi: 'Cậu bé gặp một ông lão trên núi và học cách ngồi thở. Câu rất ngắn, từ HSK 1–2.',
-    chapterCount: 4,
-    level: 2,
-    file: 'hsk2-xiaoming.txt',
-  },
-  {
-    id: 'graded-feijian',
-    kind: 'graded',
-    titleZh: '会飞的剑',
-    titleVi: 'Thanh kiếm biết bay',
-    authorZh: '仙文',
-    authorVi: 'Tiên Văn (truyện soạn cho người mới học)',
-    blurbVi: 'Cô bé nhặt được một thanh kiếm dưới sông, và thanh kiếm dẫn cô tới một môn phái. Từ HSK 1–3.',
-    chapterCount: 4,
-    level: 3,
-    file: 'hsk3-feijian.txt',
-  },
-  {
-    id: 'graded-shanmen',
-    kind: 'graded',
-    titleZh: '山门里的第一年',
-    titleVi: 'Năm đầu trong sơn môn',
-    authorZh: '仙文',
-    authorVi: 'Tiên Văn (truyện soạn cho người mới học)',
-    blurbVi: 'Kỳ thi nhập môn của Thanh Vân Tông và năm đầu làm đệ tử. Từ HSK 1–4, vài từ tu tiên như 修炼, 灵气.',
-    chapterCount: 4,
-    level: 4,
-    file: 'hsk4-shanmen.txt',
+    id: 'laocan',
+    kind: 'classic',
+    titleZh: '老残游记',
+    titleVi: 'Lão Tàn du ký',
+    authorZh: '刘鹗',
+    authorVi: 'Lưu Ngạc',
+    blurbVi: 'Tiểu thuyết cuối đời Thanh (1907): thầy lang rong Lão Tàn đi khắp Sơn Đông, chứng kiến quan lại tàn ác. Bạch thoại gần hiện đại, dễ hơn bốn bộ kinh điển.',
+    chapterCount: 20,
+    level: 7,
+    year: 1907,
+    gutenbergId: 25124,
+    sourceRepo: 'https://github.com/GITenberg/----_25124',
+    sourceCommit: 'f73da5c7b772f8873efc4ca1c4916c5009cd5ae2',
+    split: 'hui',
   },
 ];
 
 /** Every work in the library, easiest first. */
-export const LIBRARY: ClassicMeta[] = [...GRADED, ...MODERN, ...CLASSICS].sort((a, b) => a.level - b.level);
+export const LIBRARY: ClassicMeta[] = [...MODERN, ...CLASSICS].sort((a, b) => a.level - b.level);
 
 export const CLASSIC_NOTE_VI =
   'Văn bạch thoại thời Minh–Thanh: nhiều từ cổ, khó hơn truyện hiện đại. Văn bản công cộng (public domain), đã chuyển sang chữ giản thể.';
