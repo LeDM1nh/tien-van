@@ -72,7 +72,15 @@ export function hanVietSync(term: string, syllables: string[]): string | null {
     if ([...trad].length !== syllables.length) return '';
     // " | " separates the readings of ONE syllable: "phán đoạn | đoán" (判断) and "thi | thí công" (施工)
     // → first reading of each syllable; "hành, hạnh" → "hành"; "_" = unknown character.
-    const result = get(trad, syllables.map(toNumbered))
+    const numbered = syllables.map(toNumbered);
+    let raw = get(trad, numbered);
+    // The data spells ü as v for some characters (綠 lv4) and as u: for others (女 nu:3).
+    if (/(^|\s)_(\s|$)/.test(raw) && numbered.some((n) => n.includes('v'))) {
+      const alt = get(trad, numbered.map((n) => n.replace(/v/g, 'u:'))).split(' ');
+      const first = raw.split(' ');
+      if (alt.length === first.length) raw = first.map((x, i) => (x === '_' ? alt[i] : x)).join(' ');
+    }
+    const result = raw
       .replace(/\s*\|\s*/g, '|')
       .replace(/(,\s*[^\s,|]+)+/g, '')
       .split(/\s+/)

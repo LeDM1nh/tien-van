@@ -1,13 +1,16 @@
-// "Học câu": how to build Chinese sentences (patterns compared with Vietnamese, examples with pinyin,
-// a word-order exercise) and the everyday words used to build them.
+// "Nhập môn": a beginner's path in four steps: Bắt đầu (tones, sounds, characters), Từ thông dụng
+// (everyday words in lessons), Từ ghép câu (the words that hold sentences together) and Cấu trúc câu (patterns compared with Vietnamese, examples with pinyin,
+// a word-order exercise).
 import { pinyin } from 'pinyin-pro';
 import { useMemo, useState } from 'react';
+import { BUILDERS } from '../data/builders';
 import { EVERYDAY } from '../data/everyday';
 import { SENTENCE_LEVELS, type SentenceExample, type SentencePattern } from '../data/sentences';
 import { playRecording } from '../lib/humanAudio';
 import { speakMandarin } from '../lib/speech';
 import { useApp } from '../state';
-import { WordGroups } from './ConstructionPage';
+import { BeginnerGuide } from './BeginnerGuide';
+import { WordGroups } from './WordGroups';
 
 const chunksOf = (zh: string) => zh.split('/');
 const plain = (zh: string) => zh.replace(/\//g, '');
@@ -28,20 +31,32 @@ export function shuffleChunks(chunks: string[], random = Math.random): number[] 
   return [...idx.slice(1), idx[0]];
 }
 
+type Tab = 'start' | 'words' | 'builders' | 'patterns';
+const TABS: [Tab, string][] = [
+  ['start', '1. Bắt đầu'],
+  ['words', '2. Từ thông dụng'],
+  ['builders', '3. Từ ghép câu'],
+  ['patterns', '4. Cấu trúc câu'],
+];
+
 export function SentencesPage() {
-  const [tab, setTab] = useState<'patterns' | 'words'>('patterns');
+  const [tab, setTab] = useState<Tab>('start');
+  const go = (t: Tab) => {
+    setTab(t);
+    window.scrollTo(0, 0);
+  };
   return (
     <div className="page sentences" data-testid="sentences">
-      <h1>Học câu</h1>
+      <h1>Nhập môn tiếng Trung</h1>
       <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'patterns'} className={`btn${tab === 'patterns' ? ' primary' : ''}`} onClick={() => setTab('patterns')}>
-          Cấu trúc câu
-        </button>
-        <button role="tab" aria-selected={tab === 'words'} className={`btn${tab === 'words' ? ' primary' : ''}`} onClick={() => setTab('words')}>
-          Từ cơ bản
-        </button>
+        {TABS.map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} className={`btn${tab === id ? ' primary' : ''}`} onClick={() => go(id)}>
+            {label}
+          </button>
+        ))}
       </div>
-      {tab === 'patterns' ? (
+      {tab === 'start' && <BeginnerGuide onGo={go} />}
+      {tab === 'patterns' && (
         <>
           <p className="faint">
             Cách ghép câu tiếng Trung, từ câu đơn giản nhất đến câu ghép, kèm chỗ khác với tiếng Việt. Mỗi cấu trúc có bài “Ghép câu”: bấm các mảnh theo
@@ -57,8 +72,22 @@ export function SentencesPage() {
           ))}
           <p className="faint">Câu ví dụ được đọc bằng giọng máy của trình duyệt; chưa có bản ghi giọng người thật nào cho cả câu được phép dùng lại.</p>
         </>
-      ) : (
-        <WordGroups groups={EVERYDAY} intro="Những từ dùng nhiều nhất khi nói chuyện và viết câu." searchLabel="Tìm từ cơ bản" placeholder="Tìm: chữ Hán, pinyin hoặc nghĩa (vd. 因为, yinwei, bởi vì)" />
+      )}
+      {tab === 'builders' && (
+        <WordGroups
+          groups={BUILDERS}
+          intro="Những từ nhỏ dùng để ghép câu: 是, 的, 了, 在, 把… Mỗi từ có vai trò trong câu và một câu ví dụ (bấm vào câu để nghe)."
+          searchLabel="Tìm từ ghép câu"
+          placeholder="Tìm: chữ Hán, pinyin hoặc nghĩa (vd. 的, ba, bị)"
+        />
+      )}
+      {tab === 'words' && (
+        <WordGroups
+          groups={EVERYDAY}
+          intro="Từ và câu thông dụng nhất, chia thành 18 bài theo thứ tự nên học: bắt đầu từ chào hỏi, số đếm, gia đình."
+          searchLabel="Tìm từ thông dụng"
+          placeholder="Tìm: chữ Hán, pinyin hoặc nghĩa (vd. 谢谢, xiexie, cảm ơn)"
+        />
       )}
     </div>
   );

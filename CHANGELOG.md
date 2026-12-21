@@ -113,23 +113,8 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   Chinese they will meet (numbers, dates, institutions, 据…报道, 表示, 预计), and headlines teach the
   compressed headline style that textbooks skip.
 
-- **Từ vựng xây dựng (construction vocabulary), a new “Xây dựng” tab in the top menu.** 30 common
-  single characters of the building trade (建 筑 施 工 土 石 砂 泥 钢 砖 墙 梁 柱 板 基 桩 …), each with the
-  words on the page that use it, plus 72 words in five groups: site and safety (工地, 安全帽, 验收…),
-  materials (水泥, 混凝土, 钢筋…), structure and work (地基, 模板, 浇筑, 砌墙…), machines and tools (塔吊,
-  挖掘机, 脚手架, 卷尺…), and people, drawings and units (监理, 图纸, 立方米…). Every entry shows pinyin,
-  Hán Việt, its HSK level and a Vietnamese meaning, and has buttons to listen, see the stroke order and
-  save it to Sổ từ (so it joins the FSRS reviews). Search works on characters, pinyin without tones or
-  the Vietnamese meaning. The list and meanings were written for Tiên Văn (`src/data/construction.ts`);
-  a unit test checks every reading against pinyin-pro, with the neutral tones and 卷尺 juǎnchǐ, where
-  pinyin-pro is wrong, noted. On narrow screens the app name in the top bar is hidden so the three menu
-  buttons fit. Requested by Minh on 2026-12-22.
-  *Why:* many Vietnamese learners use Chinese at work on construction sites with Chinese contractors;
-  this vocabulary is rare in textbooks and HSK lists (钢 and 砖 are HSK 7–9; 钢筋, 脚手架, 模板 are not in
-  HSK at all), and knowing the core characters lets them guess new compounds.
-
-- **Real speakers instead of the synthetic voice (🔊).** The word card in the reader, the Xây dựng page
-  and the new Học câu page now play recordings of native Mandarin speakers from audio-cmn
+- **Real speakers instead of the synthetic voice (🔊).** The word card in the reader and the
+  Nhập môn pages now play recordings of native Mandarin speakers from audio-cmn
   (github.com/hugolpz/audio-cmn, CC BY-SA 4.0): 8,596 words and characters read by Yue Tan and 1,679
   syllables in every tone read by Chen Wang. A single character is played from the syllable recording that
   matches its reading in context (行 háng / xíng). A word without its own recording is read syllable by
@@ -147,14 +132,36 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
     a formula, an explanation, a “So với tiếng Việt” note on the usual mistake, 2–3 examples with pinyin
     above each chunk and audio, and a “Ghép câu” exercise: tap the shuffled chunks in the right order.
     Patterns that audio-cmn recorded (一…就…, 越来越, 除了…以外) can be heard in a real voice.
-  - *Từ cơ bản*: 100 everyday words for speaking and writing, in groups (set phrases, pronouns, question
-    words, time, core verbs, adverbs, measure words, connectors, particles), on the same cards as the
-    construction page (pinyin, Hán Việt, HSK, meaning, real voice, stroke order, save to Sổ từ).
+  - *Từ cơ bản*: everyday words for speaking and writing (expanded into the beginner lessons below).
   Written for Tiên Văn (`src/data/sentences.ts`, `src/data/everyday.ts`); tests check the pinyin, that
   every exercise is solvable and never starts solved, and that referenced recordings exist. On narrow
   screens the menu buttons are smaller so all four fit. Requested by Minh on 2026-12-22.
   *Why:* the reader teaches recognition; these pages teach production, the step to speaking and writing,
   and they focus on where Vietnamese word order misleads (明天在公司开会, not 开会在公司明天).
+
+- **Nhập môn: a beginner's path for learners who know no Chinese yet.** The “Học câu” tab became
+  “Nhập môn tiếng Trung” with three steps:
+  1. *Bắt đầu*: how Chinese differs from Vietnamese (characters, pinyin, tones, no verb conjugation, the
+     Hán Việt advantage); the four tones played by a real speaker with Vietnamese comparisons and a
+     listening quiz; the sounds Vietnamese speakers get wrong (zh/ch/sh/r, z/c/s, j/q/x, aspirated
+     p/t/k, ü, e) with recordings; how characters are built from parts (好 = 女 + 子, 休 = 亻 + 木) with
+     stroke order; and the order in which to use the app.
+  2. *Từ thông dụng*: 263 everyday words and phrases in 18 lessons in learning order: greetings, numbers,
+     people, family, question words, time and dates, food, shopping, places and transport, home, body and
+     health, feelings, weather and colours, verbs, adjectives, measure words, connectors, particles.
+  3. *Từ ghép câu*: 40 sentence-building words (是 有 在, 不 没 很 也 都, 的 了 过 着 得 地, 吗 呢 吧,
+     和 跟 给 从 到 对 比 把 被, 想 要 会 能 可以, 因为 所以 但是 如果 还是 然后), each with its role in
+     the sentence and an example sentence with pinyin (tap to hear).
+  4. *Cấu trúc câu*: the 23 sentence patterns.
+  Every word card shows pinyin, Hán Việt, HSK level and meaning, plays a real speaker, shows stroke
+  order and saves to Sổ từ. Requested by Minh on 2026-12-22 (“common phrases overall… like a guide for
+  beginners. they might not even know simple words”; “construction words… are used a lot to construct
+  sentences”). An earlier commit on this branch had misread that as building-site vocabulary (a
+  “Xây dựng” tab); it was removed at Minh's choice.
+  *Why:* the app assumed learners could already read; a beginner needs tones, sounds and the first few
+  hundred words before any text makes sense.
+- Hán Việt readings: characters whose ü is spelled “u:” in the Hán Việt data (女 nữ) now get a reading
+  too; set phrases no longer show a character-by-character Hán Việt line.
 
 ### Changed
 
@@ -188,6 +195,6 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   readings of one syllable with “|” (施工 → “thi | thí công”), but the app treated “|” as separating
   whole-word readings and kept only “thi”. Now every syllable keeps its first reading (施工 thi công,
   监理 giám lý, 尺寸 thước thốn). This affected the word card in the reader too. A test checks that every
-  construction word gets one Hán Việt syllable per character.
+  word in the Nhập môn lists gets one Hán Việt syllable per character.
   *Why:* a half reading is misleading; Hán Việt is how Vietnamese learners connect a new word to one they
   already know.

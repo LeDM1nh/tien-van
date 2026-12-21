@@ -1431,3 +1431,108 @@ table.gloss td.zh {
   margin-top: 20px;
   font-size: 13px;
 }
+
+/* Nhập môn · Bắt đầu */
+.guide section {
+  margin: 22px 0;
+}
+.guide h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+.guide ul,
+.guide ol {
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.tone-grid,
+.parts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin: 8px 0;
+}
+.tone-card,
+.part-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+}
+.tone-card:hover,
+.part-card:hover {
+  border-color: var(--jade);
+}
+.tone-py {
+  font-size: 28px;
+  color: var(--jade);
+}
+.tone-quiz {
+  border: 1px solid var(--jade-strong);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-top: 10px;
+}
+.tone-quiz .row {
+  margin-top: 6px;
+}
+.sound-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 8px 0;
+  border-top: 1px dashed var(--line);
+}
+.sound-row > div:first-child {
+  flex: 1 1 280px;
+}
+.sound-title {
+  font-size: 16px;
+}
+.sound-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.linkish {
+  all: unset;
+  cursor: pointer;
+  color: var(--jade);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.cx-role {
+  font-size: 13px;
+}
+.cx-example {
+  all: unset;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 4px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--jade-soft);
+}
+.cx-example:focus-visible {
+  outline: 2px solid var(--jade);
+}
+.cx-example span[lang] {
+  font-family: var(--zh-font);
+  font-size: 17px;
+}
+.cx-ex-py,
+.cx-example .faint {
+  font-size: 12px;
+}
