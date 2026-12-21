@@ -35,6 +35,7 @@ import { useApp } from '../state';
 import { HoverCard, type Contextual } from './HoverCard';
 import { Paragraph } from './Paragraph';
 import { ReviewDialog } from './ReviewDialog';
+import { StrokeDialog } from './StrokeDialog';
 import { SentencePanel } from './SentencePanel';
 
 const PAGE_CHARS = 2400;
@@ -119,6 +120,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
   const [markStatus, setMarkStatus] = useState(() => localStorage.getItem('tv-mark-status') === '1');
   const [hsk, setHsk] = useState<HskTable | null>(() => getHsk());
   const [stats, setStats] = useState<ChapterStats | null>(null);
+  const [strokes, setStrokes] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     loadHsk().then((h) => alive && h && setHsk(h));
@@ -1109,6 +1111,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
           focusOnOpen={card.kb}
           hsk={hsk?.get(cardTok.text)}
           status={isNameLike(cardTok.text) ? undefined : wordStatus(cardTok.text, statusSources)}
+          onStrokes={() => setStrokes(cardTok.text)}
           onToggleKnown={
             isNameLike(cardTok.text)
               ? undefined
@@ -1170,6 +1173,7 @@ export function Reader({ bookId, initialChapter, onBack, onGlossary }: Props) {
         />
       )}
 
+      {strokes && <StrokeDialog term={strokes} onClose={() => setStrokes(null)} />}
       {review && <ReviewDialog items={review} onClose={() => setReview(null)} onDone={refreshVocab} />}
     </div>
   );

@@ -50,6 +50,13 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   the dictionary didn't know.
   *Why:* for Vietnamese speakers Hán Việt is the strongest memory hook; seeing 修 tu + 炼 luyện makes 修炼
   “tu luyện” obvious and helps guess new words made of known characters (like Pleco's Characters tab).
+- **Stroke order and writing practice.** “Nét viết” in a pinned word card opens an animation of each
+  character's strokes (radical highlighted) and a **Tập viết** mode where you trace the character with
+  mouse or finger and get hints after mistakes. Uses Hanzi Writer (MIT); stroke data (Make Me a Hanzi,
+  Arphic Public License) is fetched from jsDelivr only when the dialog opens, so this one feature needs
+  internet and adds nothing to the download. Minh chose this option on 2026-12-21.
+  *Why:* knowing stroke order helps remember and recognise characters and is a staple of Pleco and
+  Skritter; Tiên Văn had nothing for writing.
 - **Anki export.** “Xuất Anki” in Sổ từ writes a tab-separated file that Anki imports directly
   (File → Import): Hanzi, Pinyin, Meaning, the example sentence with the word in bold, the same
   sentence with the word blanked, and tags per book.

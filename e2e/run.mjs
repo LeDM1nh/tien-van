@@ -467,6 +467,26 @@ await check('Learning tools: HSK level, known words, pinyin only for unknown wor
   await page.getByTestId('display-menu').click();
 });
 
+await check('Stroke order: animation and writing practice open from the word card (data mocked)', async () => {
+  // Hand-made one-stroke data in Hanzi Writer's format (the real data comes from jsDelivr).
+  const fake = JSON.stringify({ strokes: ['M 100 500 L 900 500 L 900 560 L 100 560 Z'], medians: [[[100, 530], [900, 530]]], radStrokes: [] });
+  await page.route('https://cdn.jsdelivr.net/npm/hanzi-writer-data@*/**', (r) =>
+    r.request().url().includes(encodeURIComponent('老')) ? r.abort() : r.fulfill({ status: 200, contentType: 'application/json', body: fake }),
+  );
+  await tok('长老').click();
+  await page.locator('[data-testid=hover-card]').getByTestId('open-strokes').click();
+  const dlg = page.getByTestId('stroke-dialog');
+  await dlg.waitFor();
+  await dlg.locator('.stroke-box svg').waitFor();
+  await dlg.getByRole('button', { name: 'Tập viết' }).click();
+  await dlg.getByText(/Viết chữ vào ô/).waitFor();
+  await dlg.getByRole('tab', { name: '老' }).click();
+  await dlg.getByText(/cần kết nối mạng/).waitFor();
+  await dlg.getByRole('button', { name: 'Đóng' }).click();
+  await page.unroute('https://cdn.jsdelivr.net/npm/hanzi-writer-data@*/**');
+  await page.keyboard.press('Escape');
+});
+
 await check('Notebook: daily FSRS review, Anki export, backup and restore', async () => {
   await page.getByRole('button', { name: 'Sổ từ' }).click();
   await page.getByTestId('known-words').getByText(/Từ đã biết \(\d+\)/).waitFor();
