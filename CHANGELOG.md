@@ -123,6 +123,26 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   through jsDelivr, or from GitHub if jsDelivr fails. The browser's voice is used only offline or for
   text that cannot be read this way, and whole example sentences still use it, because no openly licensed
   recordings of arbitrary sentences exist. Requested by Minh on 2026-12-22.
+
+- **Example sentences read by a Mandarin-specialized voice model instead of the browser's voice.**
+  All 96 example sentences in “Từ ghép câu” and “Cấu trúc câu” now play a clip made in advance with
+  Kokoro v1.1-zh (hexgrad/Kokoro-82M-v1.1-zh, Apache 2.0), a speech model trained specifically for
+  Mandarin, run offline with sherpa-onnx (`scripts/build-sentence-audio.py`). The clips are bundled with
+  the app (1.3 MB, `public/data/audio/sentences/`), so every learner hears the same voice, also offline.
+  Real-speaker recordings were looked for first: Tatoeba has about 5,800 recorded Mandarin sentences, but
+  5,741 of them carry no licence (Tatoeba: such audio “may not be reused outside the Tatoeba project”) and
+  the other 84 are non-commercial only, so none could be used. To choose the voice, every sentence was
+  generated with MeloTTS-Chinese and seven Kokoro voices and transcribed back with a Chinese speech
+  recogniser (Paraformer-zh); Kokoro v1.1-zh voice 75 was understood best (1.6% character errors; most
+  remaining “errors” are sound-alikes such as 得/的, 她/他). The page says plainly that sentences use an AI
+  voice and single words a real speaker. Requested by Minh on 2026-12-22 (“replace all ai voice parts or
+  atleast use an AI thats specialized for the task”).
+  *Why:* the browser voice depends on the device (often robotic, sometimes Taiwanese or missing), so
+  learners heard unreliable tones in exactly the sentences meant to model correct speech.
+- **Better device voice in the reader.** Book sentences cannot be prepared in advance, so the reader still
+  uses the device's voice, but it now picks the most natural Mainland Mandarin voice available (Edge/Windows
+  “Natural” voices, Apple Enhanced/Premium, Google's online voice) instead of the first one listed.
+  *Why:* the same device often has both an old robotic voice and a neural one; learners got the robotic one.
   *Why:* synthetic voices often get tones and neutral tones wrong, and learners imitate what they hear.
 - **Học câu: how to build sentences, and the everyday words to build them with.** New “Học câu” tab:
   - *Cấu trúc câu*: 23 patterns in four steps, from basic sentences (是, 很 + adjective, 不/没, 吗,

@@ -7,7 +7,7 @@ import { foldForSearch } from '../../shared/text';
 import { hanVietSync, loadHanViet } from '../lib/hanviet';
 import { AUDIO_CREDIT, speakWord } from '../lib/humanAudio';
 import { getHsk, hskLabel, loadHsk } from '../lib/hsk';
-import { speakMandarin } from '../lib/speech';
+import { SENTENCE_VOICE_CREDIT, speakSentence } from '../lib/sentenceAudio';
 import { saveWord } from '../lib/vocab';
 import { useApp } from '../state';
 import { StrokeDialog } from './StrokeDialog';
@@ -59,7 +59,7 @@ export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { g
   }
 
   async function sayExample(text: string) {
-    const r = await speakMandarin(text, false);
+    const r = await speakSentence(text);
     if (!r.ok) toast(r.messageVi);
   }
 
@@ -93,7 +93,7 @@ export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { g
                   <div className="cx-vi">{x.vi}</div>
                   {x.roleVi && <div className="faint cx-role">{x.roleVi}</div>}
                   {x.example && (
-                    <button className="cx-example" onClick={() => sayExample(x.example!.zh)} title="Nghe câu ví dụ (giọng máy)">
+                    <button className="cx-example" onClick={() => sayExample(x.example!.zh)} title="Nghe câu ví dụ (giọng AI chuyên tiếng Trung)">
                       <span className="faint cx-ex-py">{pinyin(x.example.zh.replace(/[^\p{Script=Han}]/gu, ''))}</span>
                       <span lang="zh-CN">{x.example.zh}</span>
                       <span className="faint">{x.example.vi}</span>
@@ -117,7 +117,7 @@ export function WordGroups({ groups: all, intro, searchLabel, placeholder }: { g
         </section>
       ))}
       {strokes && <StrokeDialog term={strokes} onClose={() => setStrokes(null)} />}
-      <p className="faint cx-credit">{AUDIO_CREDIT}. Từ chưa có bản ghi được đọc bằng giọng máy của trình duyệt.</p>
+      <p className="faint cx-credit">{AUDIO_CREDIT}. {SENTENCE_VOICE_CREDIT}.</p>
     </>
   );
 }
