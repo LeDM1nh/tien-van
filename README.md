@@ -57,7 +57,8 @@ hosting (see "Publishing as a website or phone app").
   example sentences, and 23 sentence patterns compared with Vietnamese word order, with a word-order
   exercise.
 - **Giọng người thật:** 🔊 plays native-speaker recordings from audio-cmn (CC BY-SA 4.0), streamed when
-  needed; the browser voice is only a fallback.
+  needed. Example sentences are read by Kokoro v1.1-zh, an AI voice made for Mandarin (Apache 2.0),
+  pre-generated and bundled; the reader picks the most natural Mandarin voice on the device.
 - **Thư viện theo cấp độ HSK:** real texts only, on shelves from easiest to hardest, each labelled with the
   HSK level whose words cover 85% of its text. Real news from Chinese Wikinews (CC BY, credited under every
   report): news headlines (HSK 4), short reports (HSK 5) and reports (HSK 6). Public-domain works:

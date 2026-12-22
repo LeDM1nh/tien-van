@@ -96,7 +96,7 @@ export function recordingPath(index: AudioIndex, term: string, pinyin?: string):
 
 let current: HTMLAudioElement | null = null;
 
-function playUrl(url: string): Promise<boolean> {
+export function playUrl(url: string): Promise<boolean> {
   return new Promise((resolve) => {
     current?.pause();
     const a = new Audio(url);
@@ -157,4 +157,9 @@ export async function playSyllables(keys: string[]): Promise<boolean> {
   const found = keys.map((k) => syllableKeys(k).find((x) => index.syllables.has(x)));
   if (!found.every(Boolean)) return false;
   return playSequence(found.map((k) => `syllabs/cmn-${k}.mp3`));
+}
+
+/** Stop a recording that is playing. */
+export function stopAudio() {
+  current?.pause();
 }

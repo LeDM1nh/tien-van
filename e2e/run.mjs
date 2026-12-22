@@ -542,7 +542,7 @@ await check('Notebook: daily FSRS review, Anki export, backup and restore', asyn
   await page.getByText(/Đã khôi phục \d+ truyện/).waitFor();
 });
 
-await check('Nhập môn: tones and words with real recordings, everyday words in lessons, sentence-building words, patterns with exercise', async () => {
+await check('Nhập môn: tones and words with real recordings, everyday words in lessons, sentence-building words, patterns with exercise, sentences from the Mandarin voice model', async () => {
   const audioRequests = [];
   const mockAudio = (r) => {
     audioRequests.push(decodeURIComponent(r.request().url()));
@@ -577,6 +577,9 @@ await check('Nhập môn: tones and words with real recordings, everyday words i
   await page.getByTestId('cx-particles').waitFor();
   const de = page.getByTestId('cx-particles').locator('[data-testid=cx-word]').first();
   assert((await de.innerText()).includes('这是我的手机'), 'no example sentence for 的');
+  const clip = (r) => /\/data\/audio\/sentences\/[0-9a-f]{8}\.mp3$/.test(r.url());
+  const [exampleClip] = await Promise.all([page.waitForResponse(clip, { timeout: 5000 }), de.locator('.cx-example').click()]);
+  assert(exampleClip.ok(), `example sentence clip failed: ${exampleClip.status()}`);
 
   await page.getByRole('tab', { name: '4. Cấu trúc câu' }).click();
   await page.getByTestId('pt-order').waitFor();
@@ -584,6 +587,11 @@ await check('Nhập môn: tones and words with real recordings, everyday words i
   await pattern.locator('.pt-head').click();
   assert((await pattern.innerText()).includes('So với tiếng Việt'), 'no Vietnamese comparison');
   assert((await pattern.locator('.pt-py').allInnerTexts()).join(' ').includes('míng tiān'), 'no pinyin under the example');
+  const [patternClip] = await Promise.all([
+    page.waitForResponse(clip, { timeout: 5000 }),
+    pattern.getByRole('button', { name: 'Nghe 我明天在公司开会。' }).click(),
+  ]);
+  assert(patternClip.ok(), `pattern sentence clip failed: ${patternClip.status()}`);
   const ex = pattern.getByTestId('exercise');
   for (const c of ['开会。', '我', '明天', '在', '公司']) await ex.getByTestId('piece').filter({ hasText: new RegExp(`^${c}$`) }).click();
   assert((await ex.getByTestId('exercise-result').innerText()).includes('Chưa đúng'), 'wrong order accepted');

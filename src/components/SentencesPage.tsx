@@ -7,7 +7,7 @@ import { BUILDERS } from '../data/builders';
 import { EVERYDAY } from '../data/everyday';
 import { SENTENCE_LEVELS, type SentenceExample, type SentencePattern } from '../data/sentences';
 import { playRecording } from '../lib/humanAudio';
-import { speakMandarin } from '../lib/speech';
+import { speakSentence } from '../lib/sentenceAudio';
 import { useApp } from '../state';
 import { BeginnerGuide } from './BeginnerGuide';
 import { WordGroups } from './WordGroups';
@@ -70,7 +70,7 @@ export function SentencesPage() {
               ))}
             </section>
           ))}
-          <p className="faint">Câu ví dụ được đọc bằng giọng máy của trình duyệt; chưa có bản ghi giọng người thật nào cho cả câu được phép dùng lại.</p>
+          <p className="faint">Chưa có bản ghi giọng người thật nào đọc cả câu mà được phép dùng lại, nên câu ví dụ được đọc bằng Kokoro v1.1-zh: một giọng AI được huấn luyện riêng cho tiếng Trung phổ thông (Apache 2.0), đã kiểm tra bằng máy nhận dạng giọng nói. Từ đơn lẻ vẫn là giọng người thật.</p>
         </>
       )}
       {tab === 'builders' && (
@@ -97,7 +97,7 @@ function PatternCard({ p }: { p: SentencePattern }) {
   const { toast } = useApp();
   const [open, setOpen] = useState(false);
   async function say(text: string) {
-    const r = await speakMandarin(text, false);
+    const r = await speakSentence(text);
     if (!r.ok) toast(r.messageVi);
   }
   return (
