@@ -9,6 +9,14 @@
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
     <meta name="theme-color" content="#3f6f62" />
     <title>Tiên Văn</title>
+    <script>
+      // Apply the saved day/night mode before the page paints (see src/lib/theme.ts).
+      try {
+        var t = localStorage.getItem('tienvan-theme');
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

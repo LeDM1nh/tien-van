@@ -5,6 +5,7 @@ import { Notebook } from './components/Notebook';
 import { Reader } from './components/Reader';
 import { SentencesPage } from './components/SentencesPage';
 import { installSample } from './lib/library';
+import { applyTheme, initialTheme, type Theme } from './lib/theme';
 import { dueCount } from './lib/vocab';
 import { AppProvider, useApp } from './state';
 
@@ -15,6 +16,13 @@ function Shell() {
   const due = dueCount(vocab);
   const [view, setView] = useState<View | null>(null);
   const [startupError, setStartupError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<Theme>(initialTheme);
+  useEffect(() => applyTheme(theme, false), [theme]);
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
+    setTheme(next);
+  };
 
   useEffect(() => {
     installSample()
@@ -56,6 +64,15 @@ function Shell() {
             Nhập môn
           </button>
         </nav>
+        <button
+          className="theme-toggle"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Chuyển sang chế độ ban ngày' : 'Chuyển sang chế độ ban đêm'}
+          title={theme === 'dark' ? 'Chế độ ban ngày' : 'Chế độ ban đêm'}
+          data-testid="theme-toggle"
+        >
+          <span aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+        </button>
       </header>
       {startupError && (
         <div className="page">

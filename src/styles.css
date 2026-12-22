@@ -4,7 +4,7 @@
   --card: #fffdf8;
   --ink: #2b2925;
   --ink-soft: #6b665c;
-  --ink-faint: #9b9588;
+  --ink-faint: #736d61; /* 4.5:1 on --paper (WCAG AA) */
   --line: #e2d9c7;
   --jade: #3f6f62;
   --jade-soft: rgba(63, 111, 98, 0.14);
@@ -18,24 +18,24 @@
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #1d1c1a;
-    --paper-2: #24231f;
-    --card: #2a2925;
-    --ink: #e9e4d8;
-    --ink-soft: #b3ad9f;
-    --ink-faint: #858073;
-    --line: #3a3832;
-    --jade: #8cc3b1;
-    --jade-soft: rgba(140, 195, 177, 0.16);
-    --jade-strong: rgba(140, 195, 177, 0.3);
-    --amber-soft: rgba(214, 170, 92, 0.25);
-    --danger: #e08a76;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
-    color-scheme: dark;
-  }
+/* dark theme (set by the day/night button) */
+:root[data-theme='dark'] {
+  --paper: #1d1c1a;
+  --paper-2: #24231f;
+  --card: #2a2925;
+  --ink: #e9e4d8;
+  --ink-soft: #b3ad9f;
+  --ink-faint: #9a9486;
+  --line: #3a3832;
+  --jade: #8cc3b1;
+  --jade-soft: rgba(140, 195, 177, 0.16);
+  --jade-strong: rgba(140, 195, 177, 0.3);
+  --amber-soft: rgba(214, 170, 92, 0.25);
+  --danger: #e08a76;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
 }
+
 
 * {
   box-sizing: border-box;
@@ -116,6 +116,19 @@ a {
   background: var(--jade);
   border-color: var(--jade);
   color: var(--paper);
+}
+.theme-toggle {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+}
+.theme-toggle:hover {
+  border-color: var(--jade);
 }
 .btn:hover,
 .nav button:hover {
@@ -463,14 +476,18 @@ a {
 }
 .card .close {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 4px;
+  right: 4px;
   border: 0;
   background: none;
-  font-size: 18px;
-  color: var(--ink-faint);
-  width: 30px;
-  height: 30px;
+  font-size: 22px;
+  color: var(--ink-soft);
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+.card .close:hover {
+  background: var(--paper-2);
 }
 .loading {
   color: var(--ink-faint);
@@ -896,14 +913,19 @@ table.gloss td.zh {
   background: var(--role);
   margin-right: 6px;
 }
-@media (prefers-color-scheme: dark) {
-  .role-subject { --role: #7fb2e6; }
-  .role-verb, .role-predicate { --role: #ef8f78; }
-  .role-object, .role-ba { --role: #e0b35a; }
-  .role-time { --role: #b799e6; }
-  .role-place { --role: #6cc7b9; }
-  .role-bei, .role-partner { --role: #e08ab7; }
-}
+/* dark theme (set by the day/night button) */
+:root[data-theme='dark'] .role-subject { --role: #7fb2e6; }
+
+:root[data-theme='dark'] .role-verb, :root[data-theme='dark'] .role-predicate { --role: #ef8f78; }
+
+:root[data-theme='dark'] .role-object, :root[data-theme='dark'] .role-ba { --role: #e0b35a; }
+
+:root[data-theme='dark'] .role-time { --role: #b799e6; }
+
+:root[data-theme='dark'] .role-place { --role: #6cc7b9; }
+
+:root[data-theme='dark'] .role-bei, :root[data-theme='dark'] .role-partner { --role: #e08ab7; }
+
 
 .para-tr {
   margin: calc(var(--zh-size) * -0.5) 0 calc(var(--zh-size) * 0.9);
@@ -1037,20 +1059,23 @@ table.gloss td.zh {
 .tone5 {
   color: var(--ink-faint);
 }
-@media (prefers-color-scheme: dark) {
-  .tone1 {
-    color: #ff7b6e;
-  }
-  .tone2 {
-    color: #f0b443;
-  }
-  .tone3 {
-    color: #6fcf7d;
-  }
-  .tone4 {
-    color: #7fa8ff;
-  }
+/* dark theme (set by the day/night button) */
+:root[data-theme='dark'] .tone1 {
+  color: #ff7b6e;
 }
+
+:root[data-theme='dark'] .tone2 {
+  color: #f0b443;
+}
+
+:root[data-theme='dark'] .tone3 {
+  color: #6fcf7d;
+}
+
+:root[data-theme='dark'] .tone4 {
+  color: #7fa8ff;
+}
+
 .hsk-badge,
 .status-badge {
   display: inline-block;
@@ -1209,10 +1234,73 @@ table.gloss td.zh {
 .reader-bar {
   position: relative;
 }
-.reader-bar > .row {
+.reader-tools {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+.reader-tools > .row {
   flex: 1 1 auto;
   min-width: 0;
   justify-content: flex-end;
+}
+.reader-tip {
+  position: relative;
+  padding-right: 44px;
+}
+.tip-close {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  background: none;
+  font-size: 20px;
+  color: var(--ink-soft);
+}
+.import-open {
+  width: 100%;
+}
+@media (max-width: 560px) {
+  /* Phones: back button and chapter on one line, every tool on one line below that scrolls sideways. */
+  .reader-bar select {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .reader-tools {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+    /* fade at the right edge hints that the row scrolls */
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  .reader-tools > .row {
+    flex: none;
+    flex-wrap: nowrap;
+  }
+  .reader-tools .btn {
+    white-space: nowrap;
+  }
+  .sentences > .tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  .sentences > .tabs .btn {
+    white-space: nowrap;
+    flex: none;
+  }
+  .theme-toggle {
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
 }
 @media (max-width: 640px) {
   /* On phones the menu spans the toolbar instead of hanging off its button. */

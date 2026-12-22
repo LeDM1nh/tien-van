@@ -139,6 +139,23 @@ changes is in [docs/competitor-review.md](docs/competitor-review.md).
   atleast use an AI thats specialized for the task”).
   *Why:* the browser voice depends on the device (often robotic, sometimes Taiwanese or missing), so
   learners heard unreliable tones in exactly the sentences meant to model correct speech.
+- **Day/night button.** A 🌙/☀️ button in the top bar switches between day and night mode. The choice is
+  remembered on the device; the first visit starts in the device's mode, after that the device setting is
+  ignored. Requested by Minh on 2026-12-22 (“have a button where users can pick between night and day mode
+  instead of automatic”).
+  *Why:* many learners read at night on a phone set to light mode (or the reverse), and could not change it.
+- **Phone layout pass (before sharing with testers).** Checked every main screen at iPhone size as a
+  first-time user and fixed what got in the way:
+  - Reader: back button and chapter on one line, every tool on one line below it that scrolls sideways
+    (it used to wrap onto four uneven rows and push the text halfway down the screen).
+  - Reader: the help note at the top can be hidden with ×, and stays hidden.
+  - Word card: the close button is now 44×44 px (Apple's minimum tap size) instead of 30×30.
+  - Bookshelf: on phones the upload box is folded into one “＋ Thêm truyện của bạn” button, so the HSK
+    library shows on the first screen; the browser's English “Choose Files / No file chosen” control is
+    replaced by a Vietnamese “Chọn file…” button.
+  - Nhập môn: the four tabs stay on one row that scrolls sideways instead of wrapping into tall boxes.
+  - Grey help text is darker (contrast 4.5:1, the WCAG AA minimum; it was 2.7:1).
+  *Why:* testers will mostly open the link on a phone; the first screen should show what to read.
 - **Better device voice in the reader.** Book sentences cannot be prepared in advance, so the reader still
   uses the device's voice, but it now picks the most natural Mainland Mandarin voice available (Edge/Windows
   “Natural” voices, Apple Enhanced/Premium, Google's online voice) instead of the first one listed.

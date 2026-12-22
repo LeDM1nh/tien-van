@@ -264,6 +264,33 @@ await check('Pinyin stays aligned under each word when text wraps (narrow screen
   await page.setViewportSize({ width: 1280, height: 900 });
 });
 
+await check('Day/night button: switches theme, is remembered, and ignores the device setting', async () => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+  const tp = await c.newPage();
+  await tp.goto(BASE);
+  await tp.locator('[data-testid=book]').first().waitFor();
+  const theme = () => tp.evaluate(() => document.documentElement.dataset.theme);
+  assert((await theme()) === 'dark', 'first visit should start in the device mode');
+  await tp.getByTestId('theme-toggle').click();
+  assert((await theme()) === 'light', 'button did not switch to day mode');
+  const bg = await tp.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  assert(bg === 'rgb(246, 241, 231)', `day background not applied: ${bg}`);
+  await tp.reload();
+  await tp.locator('[data-testid=book]').first().waitFor();
+  assert((await theme()) === 'light', 'choice not remembered over the dark device setting');
+  // Phone layout: import box folded, reader tools on one scrolling row under back + chapter.
+  assert(await tp.getByTestId('import-open').isVisible(), 'import box not folded on a phone');
+  await tp.locator('[data-testid=book]', { hasText: 'truyện mẫu' }).getByRole('button', { name: /Bắt đầu đọc|Đọc tiếp/ }).click();
+  await tp.getByTestId('display-menu').waitFor();
+  const rows = await tp.evaluate(() => new Set([...document.querySelectorAll('.reader-tools .btn')].map((b) => Math.round(b.getBoundingClientRect().top))).size);
+  assert(rows === 1, `reader tools on ${rows} rows`);
+  assert(!(await tp.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), 'page wider than the phone');
+  await tp.getByRole('button', { name: 'Ẩn hướng dẫn' }).click();
+  await tp.reload();
+  await tp.getByTestId('display-menu').waitFor().catch(() => {});
+  await c.close();
+});
+
 await check('Touch: a tap pins the card', async () => {
   const touch = await browser.newContext({ viewport: { width: 400, height: 820 }, hasTouch: true, isMobile: true });
   const tp = await touch.newPage();

@@ -2,6 +2,7 @@
 // (https://github.com/chanind/hanzi-writer, MIT). Stroke data comes from hanzi-writer-data (Make Me a
 // Hanzi, Arphic Public License) and is fetched from jsDelivr only when this dialog opens, so it needs
 // an internet connection; nothing is bundled.
+import { currentTheme } from '../lib/theme';
 import { useEffect, useRef, useState } from 'react';
 
 type Writer = {
@@ -37,7 +38,7 @@ export function StrokeDialog({ term, onClose }: Props) {
     el.innerHTML = '';
     setStatus('loading');
     setResult(null);
-    const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+    const dark = currentTheme() === 'dark';
     import('hanzi-writer')
       .then(({ default: HanziWriter }) => {
         if (!alive) return;
